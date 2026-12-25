@@ -16,6 +16,9 @@ public sealed class ListState
     public int AllLimit { get; set; } = PageSize;
     public double ScrollY { get; set; }
 
+    /// <summary>쇼츠 모두 보기를 누르기 전의 위치.</summary>
+    public double ScrollBeforeShorts { get; set; }
+
     /// <summary>고른 조건과 정렬을 담은 목록 주소. 새로고침해도 유지하고 북마크할 수도 있게 한다.</summary>
     public string ToUrl(NavigationManager navigation)
     {

@@ -10,6 +10,11 @@ public static class Releases
 
     public static IReadOnlyList<Release> All { get; } =
     [
+        new("1.4", new DateOnly(2026, 12, 26),
+        [
+            "쇼츠를 세로 카드로 한 줄에 따로 모아 보여줘요. \"모두 보기\"를 누르면 쇼츠만 볼 수 있어요.",
+            "이전과 다음 영상이 쇼츠는 쇼츠끼리, 나머지 영상은 나머지끼리 이어져요.",
+        ]),
         new("1.3", new DateOnly(2026, 12, 26),
         [
             "멤버와 곡으로 영상을 찾을 수 있어요. 휴대폰에서는 \"조건\"을 누르면 나와요.",

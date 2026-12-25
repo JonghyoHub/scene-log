@@ -17,10 +17,10 @@
     }
     else
     {
-        <div class="grid">
+        <div class="grid @(Portrait ? "shorts" : null)">
             @foreach (var video in Ordered.Take(Limit))
             {
-                <VideoCard @key="video.Id" Video="video" Href="@LinkFor(video)" />
+                <VideoCard @key="video.Id" Video="video" Href="@LinkFor(video)" Portrait="Portrait" />
             }
         </div>
     }
@@ -40,6 +40,7 @@
 
     [Parameter] public int Limit { get; set; } = int.MaxValue;
     [Parameter] public bool OldestFirst { get; set; }
+    [Parameter] public bool Portrait { get; set; }
     [Parameter] public EventCallback<bool> OldestFirstChanged { get; set; }
     /// <summary>제목과 카드 사이에 놓는 것.</summary>
     [Parameter] public RenderFragment? Toolbar { get; set; }

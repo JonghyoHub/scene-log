@@ -10,6 +10,7 @@ namespace SceneLog.Web.Pages;
 public sealed partial class Home
 {
     private const int CollapsedCategoryCount = 4;
+    private const int ShortsPreviewCount = 20;
 
     // 검색어를 칠 때마다 주소를 바꾸면 막는 브라우저가 있어서 잠시 모은다.
     private static readonly TimeSpan UrlDelay = TimeSpan.FromMilliseconds(300);
@@ -39,6 +40,9 @@ public sealed partial class Home
     private IReadOnlyList<Video> _recent = [];
     private IReadOnlyList<Video> _all = [];
 
+    /// <summary>한 줄로 따로 보여주는 쇼츠. 유형을 골랐으면 비어 있다.</summary>
+    private IReadOnlyList<Video> _shorts = [];
+
     /// <summary>보다 만 영상. 고른 조건과 상관없이 보여준다.</summary>
     private IReadOnlyList<Video> _watching = [];
     private BingeDialog? _bingeDialog;
@@ -54,6 +58,10 @@ public sealed partial class Home
     private bool _listChanged;
     private string? _justHidden;
     private int _urlChanges;
+
+    /// <summary>화면에 마지막으로 반영한 주소. 뒤로 가기로 바뀐 것인지 구분한다.</summary>
+    private string? _shownUrl;
+    private double? _scrollTo;
     private bool _disposed;
 
     /// <summary>접었을 때는 앞쪽 몇 개만 보여주되, 고른 카테고리는 늘 남긴다.</summary>
@@ -67,6 +75,8 @@ public sealed partial class Home
     private int FoldedCount =>
         new object?[] { State.Filter.Member, State.Filter.Song, State.Filter.Type, State.Filter.Source }.Count(v => v is not null);
 
+    private bool ShortsOnly => State.Filter.Type == VideoType.Short;
+
     private bool FavoritesOnly => State.Filter.FavoriteIds is not null;
 
     private bool HidesCompleted => State.Filter.CompletedIds is not null;
@@ -76,6 +86,7 @@ public sealed partial class Home
         Favorites.Toggled += OnFavoriteToggled;
         Hidden.Toggled += OnHiddenToggled;
         Sync.Received += Refresh;
+        _shownUrl = Navigation.Uri;
         RestoreFromUrl();
         _leaving = Navigation.RegisterLocationChangingHandler(RememberScroll);
         return LoadAsync();
@@ -85,18 +96,33 @@ public sealed partial class Home
     private void RestoreFromUrl()
     {
         var hasQuery = Navigation.ToAbsoluteUri(Navigation.Uri).Query.Length > 1;
-        if (hasQuery)
-        {
-            State.Filter = WatchUrl.ParseFilter(
-                Category, Member, Song, Type, Source, Search,
-                InFavorites ? Favorites.Ids : null, HideCompleted ? Watches.CompletedIds : null);
-            State.RecentOldestFirst = RecentOldestFirst;
-            State.AllOldestFirst = AllOldestFirst;
-        }
-        else
-        {
-            _ = UpdateUrlAsync();
-        }
+        if (hasQuery) ReadUrl();
+        else _ = UpdateUrlAsync();
+    }
+
+    private void ReadUrl()
+    {
+        State.Filter = WatchUrl.ParseFilter(
+            Category, Member, Song, Type, Source, Search,
+            InFavorites ? Favorites.Ids : null, HideCompleted ? Watches.CompletedIds : null);
+        State.RecentOldestFirst = RecentOldestFirst;
+        State.AllOldestFirst = AllOldestFirst;
+    }
+
+    /// <summary>쇼츠 모두 보기에서 뒤로 가면 화면은 그대로고 주소만 바뀌므로 여기서 되돌린다.</summary>
+    protected override void OnParametersSet()
+    {
+        var isHome = new Uri(Navigation.Uri).GetLeftPart(UriPartial.Path) == Navigation.BaseUri;
+        if (!isHome || Navigation.Uri == _shownUrl) return;
+
+        _shownUrl = Navigation.Uri;
+        _urlChanges++;
+        var before = State.Filter;
+        ReadUrl();
+        if (_catalog is null || State.Filter == before) return;
+        Filter();
+        ResetAllLimit();
+        _scrollTo = ShortsOnly ? 0 : State.ScrollBeforeShorts;
     }
 
     private async Task UpdateUrlAsync()
@@ -106,8 +132,33 @@ public sealed partial class Home
         if (_disposed || change != _urlChanges) return;
 
         // 뒤로 가기를 누르면 조건을 하나씩 되돌리지 않고 바로 이전 화면으로 가게 한다.
+        WriteUrl(replace: true);
+    }
+
+    private void WriteUrl(bool replace)
+    {
+        _urlChanges++;
         var url = State.ToUrl(Navigation);
-        if (url != Navigation.Uri) Navigation.NavigateTo(url, replace: true);
+        if (url == Navigation.Uri) return;
+        _shownUrl = url;
+        Navigation.NavigateTo(url, replace: replace);
+    }
+
+    /// <summary>다른 화면으로 옮긴 것처럼 보이므로 뒤로 가기로 돌아올 수 있게 한다.</summary>
+    private void ShowAllShorts()
+    {
+        WriteUrl(replace: true);
+        var js = (IJSInProcessRuntime)JS;
+        State.ScrollBeforeShorts = js.GetValue<double>("scrollY");
+
+        // 뒤로 갈 때 브라우저가 맞추는 위치가 우리가 되돌린 위치를 덮어쓴다.
+        js.SetValue("history.scrollRestoration", "manual");
+
+        var recentLimit = State.RecentLimit;
+        Apply(State.Filter with { Type = VideoType.Short });
+        State.RecentLimit = recentLimit;
+        WriteUrl(replace: false);
+        _scrollTo = 0;
     }
 
     private ValueTask RememberScroll(LocationChangingContext context)
@@ -195,7 +246,9 @@ public sealed partial class Home
         _categoryCounts = candidates.SelectMany(v => v.Categories).CountBy(c => c).ToDictionary();
 
         var now = DateTimeOffset.UtcNow;
-        _all = [.. candidates.Where(filter.Matches)];
+        var matched = candidates.Where(filter.Matches).ToList();
+        _all = filter.Type is null ? [.. matched.Where(v => v.Type != VideoType.Short)] : matched;
+        _shorts = filter.Type is null ? [.. matched.Where(v => v.Type == VideoType.Short)] : [];
         _recent = [.. _all.Where(v => KoreanTime.IsRecent(v.PublishedAt, now))];
         _watching = ContinueWatching.Select(_visible, Watches.Get);
     }
@@ -233,6 +286,12 @@ public sealed partial class Home
     {
         if (_catalog is null || !_listChanged) return;
         _listChanged = false;
+
+        if (_scrollTo is { } y)
+        {
+            _scrollTo = null;
+            await JS.InvokeVoidAsync("scrollTo", 0, y);
+        }
 
         if (_self is null)
         {

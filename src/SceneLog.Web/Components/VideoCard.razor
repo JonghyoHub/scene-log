@@ -1,11 +1,11 @@
 @inject WatchStore Watches
 @inject HiddenStore Hidden
 
-<div class="card-box">
+<div class="card-box @(Portrait ? "short" : null)">
     <a class="card @StatusClass" href="@Href">
         <span class="thumb">
             <img src="https://i.ytimg.com/vi/@Video.Id/hqdefault.jpg" alt="" loading="lazy" width="480" height="360" />
-            <span class="tags"><VideoTags Video="Video" /></span>
+            <span class="tags"><VideoTags Video="Video" HideType="Portrait" /></span>
             @if (_status == WatchStatus.Completed)
             {
                 <span class="badge" aria-hidden="true">
@@ -27,7 +27,7 @@
             <time datetime="@Video.PublishedAt.ToString("O")">@KoreanTime.From(Video.PublishedAt).ToString("yyyy.MM.dd")</time>
             @if (_status != WatchStatus.Unwatched)
             {
-                <span class="status">@Labels.For(_status)</span>
+                <span class="status @(Portrait ? "sr-only" : null)">@Labels.For(_status)</span>
             }
         </span>
     </a>
@@ -42,6 +42,9 @@
 @code {
     [Parameter, EditorRequired] public required Video Video { get; set; }
     [Parameter, EditorRequired] public required string Href { get; set; }
+
+    /// <summary>쇼츠만 모아 보여줄 때 쓰는 세로 카드.</summary>
+    [Parameter] public bool Portrait { get; set; }
 
     private WatchStatus _status;
     private int _percent;

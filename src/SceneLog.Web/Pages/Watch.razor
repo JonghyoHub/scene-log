@@ -243,6 +243,7 @@ else
         _completedAtOpen.Remove(Id);
         var filter = WatchUrl.ParseFilter(
             Category, Member, Song, Type, Source, Search, favoriteIds, HideCompleted ? _completedAtOpen : null);
+        if (!IsBinge) filter = filter.ForNeighborsOf(_video);
         _list = new VideoList(filter, WatchUrl.ParseRecentDays(Recent), OldestFirst);
         var visible = catalog!.Videos.Where(v => v.Id == Id || !Hidden.Ids.Contains(v.Id)).ToList();
         var now = Time.GetUtcNow();

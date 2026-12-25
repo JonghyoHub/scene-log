@@ -216,6 +216,13 @@ h2 .count { margin-left: 4px; font-size: 16px; }
 
 .card-box { position: relative; align-self: start; container-type: inline-size; }
 
+/* 쇼츠는 세로 영상이라 썸네일 가운데만 보여준다. */
+.grid.shorts { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 24px 14px; }
+.strip .short { flex: none; width: 160px; scroll-snap-align: start; }
+.short .thumb { aspect-ratio: 9 / 16; }
+.short .title { font-size: 15px; }
+.back { margin: -6px 0 14px -4px; }
+
 /* 카드 링크 안에 버튼을 넣을 수 없어서 썸네일 왼쪽 아래에 겹쳐 둔다. */
 .card-star {
     position: absolute;
@@ -241,6 +248,8 @@ h2 .count { margin-left: 4px; font-size: 16px; }
 }
 .card-star:hover .star { fill: rgb(255 255 255 / 0.45); }
 [aria-pressed=true] > .star, .card-star[aria-pressed=true]:hover .star { fill: var(--star); stroke: var(--star); }
+
+.short .card-star { top: calc(100cqw * 16 / 9 - 44px); }
 
 /* 날짜 줄의 오른쪽 끝에 둔다. */
 .card-hide {
@@ -690,6 +699,9 @@ footer { padding: 24px var(--gutter) 40px; color: var(--muted); font-size: 14px;
     .chips:not(.expanded) .chips-toggle-text { display: none; }
     .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px; }
     .tags { top: 6px; left: 6px; right: 6px; }
+    .grid.shorts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 8px; }
+    .strip .short { width: 128px; }
+    .short .title { font-size: 14px; }
     .badge { top: 5px; right: 5px; width: 27px; height: 27px; }
     :is(.completed, .watching) .tags { right: 37px; }
     .tag, .duration { padding: 1px 6px; font-size: 12px; line-height: 18px; }

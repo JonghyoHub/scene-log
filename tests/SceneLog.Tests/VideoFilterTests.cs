@@ -50,6 +50,21 @@ public class VideoFilterTests
     }
 
     [Fact]
+    public void 쇼츠는_쇼츠끼리_나머지는_나머지끼리_이어진다()
+    {
+        var shorts = Sample with { Type = VideoType.Short };
+        var live = Sample with { Type = VideoType.Live };
+
+        Assert.True(new VideoFilter().ForNeighborsOf(shorts).Matches(shorts));
+        Assert.False(new VideoFilter().ForNeighborsOf(shorts).Matches(Sample));
+        Assert.True(new VideoFilter().ForNeighborsOf(Sample).Matches(live));
+        Assert.False(new VideoFilter().ForNeighborsOf(Sample).Matches(shorts));
+
+        var typed = new VideoFilter { Type = VideoType.Video };
+        Assert.Equal(typed, typed.ForNeighborsOf(shorts));
+    }
+
+    [Fact]
     public void 곡을_골라_볼_수_있다()
     {
         var filter = new VideoFilter { Song = "With" };
