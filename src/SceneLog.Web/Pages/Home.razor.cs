@@ -11,6 +11,18 @@ public sealed partial class Home
 {
     private const int CollapsedCategoryCount = 4;
 
+    // 검색어를 칠 때마다 주소를 바꾸면 막는 브라우저가 있어서 잠시 모은다.
+    private static readonly TimeSpan UrlDelay = TimeSpan.FromMilliseconds(300);
+
+    [SupplyParameterFromQuery(Name = "category")] public string? Category { get; set; }
+    [SupplyParameterFromQuery(Name = "type")] public string? Type { get; set; }
+    [SupplyParameterFromQuery(Name = "source")] public string? Source { get; set; }
+    [SupplyParameterFromQuery(Name = "q")] public string? Search { get; set; }
+    [SupplyParameterFromQuery(Name = "favorites")] public bool InFavorites { get; set; }
+    [SupplyParameterFromQuery(Name = "hideCompleted")] public bool HideCompleted { get; set; }
+    [SupplyParameterFromQuery(Name = "recentOldest")] public bool RecentOldestFirst { get; set; }
+    [SupplyParameterFromQuery(Name = "oldest")] public bool AllOldestFirst { get; set; }
+
     private VideoCatalog? _catalog;
     private bool _failed;
 
@@ -38,6 +50,8 @@ public sealed partial class Home
     private IDisposable? _leaving;
     private bool _listChanged;
     private string? _justHidden;
+    private int _urlChanges;
+    private bool _disposed;
 
     /// <summary>접었을 때는 앞쪽 몇 개만 보여주되, 고른 카테고리는 늘 남긴다.</summary>
     private IEnumerable<VideoCategory> ShownCategories => Settings.ShowAllCategories
@@ -51,13 +65,45 @@ public sealed partial class Home
 
     private bool FavoritesOnly => State.Filter.FavoriteIds is not null;
 
+    private bool HidesCompleted => State.Filter.CompletedIds is not null;
+
     protected override Task OnInitializedAsync()
     {
         Favorites.Toggled += OnFavoriteToggled;
         Hidden.Toggled += OnHiddenToggled;
         Sync.Received += Refresh;
+        RestoreFromUrl();
         _leaving = Navigation.RegisterLocationChangingHandler(RememberScroll);
         return LoadAsync();
+    }
+
+    /// <summary>주소에 조건이 있으면 그것을 따르고, 없으면 영상을 보러 가기 전에 고른 조건을 주소에 다시 담는다.</summary>
+    private void RestoreFromUrl()
+    {
+        var hasQuery = Navigation.ToAbsoluteUri(Navigation.Uri).Query.Length > 1;
+        if (hasQuery)
+        {
+            State.Filter = WatchUrl.ParseFilter(
+                Category, Type, Source, Search,
+                InFavorites ? Favorites.Ids : null, HideCompleted ? Watches.CompletedIds : null);
+            State.RecentOldestFirst = RecentOldestFirst;
+            State.AllOldestFirst = AllOldestFirst;
+        }
+        else
+        {
+            _ = UpdateUrlAsync();
+        }
+    }
+
+    private async Task UpdateUrlAsync()
+    {
+        var change = ++_urlChanges;
+        await Task.Delay(UrlDelay);
+        if (_disposed || change != _urlChanges) return;
+
+        // 뒤로 가기를 누르면 조건을 하나씩 되돌리지 않고 바로 이전 화면으로 가게 한다.
+        var url = State.ToUrl(Navigation);
+        if (url != Navigation.Uri) Navigation.NavigateTo(url, replace: true);
     }
 
     private ValueTask RememberScroll(LocationChangingContext context)
@@ -89,6 +135,7 @@ public sealed partial class Home
     private void Apply(VideoFilter filter)
     {
         State.Filter = filter;
+        _ = UpdateUrlAsync();
         if (_catalog is null) return;
 
         Filter();
@@ -98,6 +145,9 @@ public sealed partial class Home
 
     private void ToggleFavoritesOnly() =>
         Apply(State.Filter with { FavoriteIds = FavoritesOnly ? null : Favorites.Ids });
+
+    private void ToggleHideCompleted() =>
+        Apply(State.Filter with { CompletedIds = HidesCompleted ? null : Watches.CompletedIds });
 
     private void OnFavoriteToggled(string videoId)
     {
@@ -155,9 +205,16 @@ public sealed partial class Home
         Navigation.NavigateTo(WatchUrl.For(Navigation, first.Id, binge));
     }
 
+    private void ChangeRecentSort(bool oldestFirst)
+    {
+        State.RecentOldestFirst = oldestFirst;
+        _ = UpdateUrlAsync();
+    }
+
     private void ChangeAllSort(bool oldestFirst)
     {
         State.AllOldestFirst = oldestFirst;
+        _ = UpdateUrlAsync();
         ResetAllLimit();
     }
 
@@ -202,6 +259,7 @@ public sealed partial class Home
 
     public async ValueTask DisposeAsync()
     {
+        _disposed = true;
         _leaving?.Dispose();
         Favorites.Toggled -= OnFavoriteToggled;
         Hidden.Toggled -= OnHiddenToggled;

@@ -45,6 +45,13 @@ public class VideoFilterTests
         Assert.False(new VideoFilter { FavoriteIds = new HashSet<string>() }.Matches(Sample));
     }
 
+    [Fact]
+    public void 시청_완료한_영상을_뺄_수_있다()
+    {
+        Assert.False(new VideoFilter { CompletedIds = new HashSet<string> { "a" } }.Matches(Sample));
+        Assert.True(new VideoFilter { CompletedIds = new HashSet<string>() }.Matches(Sample));
+    }
+
     [Theory]
     [InlineData("2026-12-18T15:00:00Z", true)] // 한국 시간 19일 0시
     [InlineData("2026-12-18T14:59:59Z", false)] // 한국 시간 18일 23시 59분

@@ -667,7 +667,8 @@ footer { padding: 24px var(--gutter) 40px; color: var(--muted); font-size: 14px;
     .top:has(.name) { gap: 14px; }
 
     /* 자주 쓰는 버튼만 두고 나머지는 "조건"을 눌러 펼친다. */
-    .selects { gap: 10px; }
+    .selects { gap: 10px 8px; }
+    .selects .button { padding-inline: 14px; }
     .only-narrow { display: inline-flex; }
     .folded { display: none; }
     .open .folded { display: flex; flex-wrap: wrap; order: 1; align-items: center; gap: 10px 16px; width: 100%; }

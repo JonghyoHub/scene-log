@@ -17,13 +17,15 @@ public static class WatchUrl
         });
 
     public static VideoFilter ParseFilter(
-        string? category, string? type, string? source, string? search, IReadOnlySet<string>? favoriteIds) => new()
+        string? category, string? type, string? source, string? search,
+        IReadOnlySet<string>? favoriteIds, IReadOnlySet<string>? completedIds) => new()
     {
         Category = ParseEnum<VideoCategory>(category),
         Type = ParseEnum<VideoType>(type),
         Source = ParseEnum<VideoSource>(source),
         Search = search ?? "",
         FavoriteIds = favoriteIds,
+        CompletedIds = completedIds,
     };
 
     /// <summary>범위를 벗어난 값은 전체로 본다.</summary>
@@ -33,19 +35,25 @@ public static class WatchUrl
     private static string Build(
         NavigationManager navigation, string videoId, VideoList list, Dictionary<string, object?> query)
     {
-        var filter = list.Filter;
         query["recent"] = list.RecentDays;
         query["oldest"] = TrueOrNone(list.OldestFirst);
+        AddFilter(query, list.Filter);
+        return navigation.GetUriWithQueryParameters($"watch/{videoId}", query);
+    }
+
+    /// <summary>ParseFilter로 다시 읽을 수 있게 담는다.</summary>
+    public static void AddFilter(Dictionary<string, object?> query, VideoFilter filter)
+    {
         query["category"] = filter.Category?.ToString();
         query["type"] = filter.Type?.ToString();
         query["source"] = filter.Source?.ToString();
         query["favorites"] = TrueOrNone(filter.FavoriteIds is not null);
+        query["hideCompleted"] = TrueOrNone(filter.CompletedIds is not null);
         query["q"] = filter.Search is "" ? null : filter.Search;
-        return navigation.GetUriWithQueryParameters($"watch/{videoId}", query);
     }
 
-    private static object? TrueOrNone(bool value) => value ? true : null;
+    public static object? TrueOrNone(bool value) => value ? true : null;
 
     private static T? ParseEnum<T>(string? text) where T : struct, Enum =>
-        Enum.TryParse<T>(text, out var value) ? value : null;
+        Enum.TryParse<T>(text, out var value) && Enum.IsDefined(value) ? value : null;
 }

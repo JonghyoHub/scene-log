@@ -168,6 +168,7 @@ else
     [SupplyParameterFromQuery(Name = "source")] public string? Source { get; set; }
     [SupplyParameterFromQuery(Name = "q")] public string? Search { get; set; }
     [SupplyParameterFromQuery(Name = "favorites")] public bool FavoritesOnly { get; set; }
+    [SupplyParameterFromQuery(Name = "hideCompleted")] public bool HideCompleted { get; set; }
     [SupplyParameterFromQuery(Name = "shorts")] public bool IncludeShorts { get; set; }
     [SupplyParameterFromQuery(Name = "recent")] public string? Recent { get; set; }
     [SupplyParameterFromQuery(Name = "oldest")] public bool OldestFirst { get; set; }
@@ -177,6 +178,9 @@ else
     private Video? _video;
     private Binge? _binge;
     private VideoList _list = new(new VideoFilter());
+
+    /// <summary>재생 화면을 열 때 이미 다 본 영상. 여기서 다 본 영상으로는 되돌아갈 수 있게 처음 것을 계속 쓴다.</summary>
+    private HashSet<string>? _completedAtOpen;
     private Video? _previous;
     private Video? _next;
     private int _remaining;
@@ -233,7 +237,10 @@ else
 
         // 보는 중에 즐겨찾기를 풀어도 지금 영상을 기준으로 이전과 다음을 찾는다.
         var favoriteIds = FavoritesOnly ? new HashSet<string>(Favorites.Ids) { Id } : null;
-        var filter = WatchUrl.ParseFilter(Category, Type, Source, Search, favoriteIds);
+        _completedAtOpen ??= [.. Watches.CompletedIds];
+        _completedAtOpen.Remove(Id);
+        var filter = WatchUrl.ParseFilter(
+            Category, Type, Source, Search, favoriteIds, HideCompleted ? _completedAtOpen : null);
         _list = new VideoList(filter, WatchUrl.ParseRecentDays(Recent), OldestFirst);
         var visible = catalog!.Videos.Where(v => v.Id == Id || !Hidden.Ids.Contains(v.Id)).ToList();
         var now = Time.GetUtcNow();

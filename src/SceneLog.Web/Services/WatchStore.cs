@@ -9,12 +9,16 @@ public sealed class WatchStore(BrowserStorage storage, TimeProvider time)
     private const string Prefix = "scenelog.watch.";
 
     private Dictionary<string, WatchRecord> _records = [];
+    private readonly HashSet<string> _completedIds = [];
 
     /// <summary>이 화면에서 기록이 바뀐 영상의 ID를 알린다.</summary>
     public event Action<string>? Saved;
 
     /// <summary>미시청으로 바꾼 것까지 담은 기록.</summary>
     public IReadOnlyDictionary<string, WatchRecord> Records => _records;
+
+    /// <summary>다 본 영상. 기록이 바뀌면 함께 바뀐다.</summary>
+    public IReadOnlySet<string> CompletedIds => _completedIds;
 
     /// <summary>다른 탭에서 바뀐 기록까지 다시 읽는다.</summary>
     public void Reload()
@@ -26,6 +30,8 @@ public sealed class WatchStore(BrowserStorage storage, TimeProvider time)
             if (Parse(json) is { } record) records[videoId] = record;
         }
         _records = records;
+        _completedIds.Clear();
+        _completedIds.UnionWith(records.Keys.Where(IsCompleted));
     }
 
     /// <returns>미시청이면 null.</returns>
@@ -58,8 +64,12 @@ public sealed class WatchStore(BrowserStorage storage, TimeProvider time)
     public void Apply(string videoId, WatchRecord record)
     {
         _records[videoId] = record;
+        if (IsCompleted(videoId)) _completedIds.Add(videoId);
+        else _completedIds.Remove(videoId);
         storage.Set(Prefix + videoId, JsonSerializer.Serialize(record, WatchJsonContext.Default.WatchRecord));
     }
+
+    private bool IsCompleted(string videoId) => GetStatus(videoId) == WatchStatus.Completed;
 
     private void Save(string videoId, WatchRecord record)
     {

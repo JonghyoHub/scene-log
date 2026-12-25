@@ -10,6 +10,11 @@ public static class Releases
 
     public static IReadOnlyList<Release> All { get; } =
     [
+        new("1.2", new DateOnly(2026, 12, 26),
+        [
+            "다 본 영상을 목록에서 뺄 수 있어요.",
+            "목록에서 고른 조건과 정렬이 새로고침해도 남아요. 자주 보는 조건은 북마크해 둘 수 있어요.",
+        ]),
         new("1.1", new DateOnly(2026, 12, 26),
         [
             "보다 만 영상을 첫 화면 맨 위의 이어보기에서 바로 이어 볼 수 있어요.",

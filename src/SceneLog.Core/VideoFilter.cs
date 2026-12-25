@@ -11,6 +11,9 @@ public sealed record VideoFilter
     /// <summary>즐겨찾기만 볼 때 즐겨찾기한 영상의 ID.</summary>
     public IReadOnlySet<string>? FavoriteIds { get; init; }
 
+    /// <summary>시청 완료를 뺄 때 다 본 영상의 ID.</summary>
+    public IReadOnlySet<string>? CompletedIds { get; init; }
+
     public bool Matches(Video video) =>
         MatchesExceptCategory(video) && (Category is not { } category || video.Categories.Contains(category));
 
@@ -19,6 +22,7 @@ public sealed record VideoFilter
         (Type is null || video.Type == Type)
         && (Source is null || video.Source == Source)
         && (FavoriteIds is null || FavoriteIds.Contains(video.Id))
+        && (CompletedIds is null || !CompletedIds.Contains(video.Id))
         && Search.Split(' ', StringSplitOptions.RemoveEmptyEntries).All(word =>
             video.Title.Contains(word, StringComparison.OrdinalIgnoreCase)
             || video.ChannelTitle.Contains(word, StringComparison.OrdinalIgnoreCase));
