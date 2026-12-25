@@ -39,6 +39,26 @@ public class VideoFilterTests
     }
 
     [Fact]
+    public void 멤버를_고르면_단체_영상은_뺀다()
+    {
+        var filter = new VideoFilter { Member = Member.Zena };
+
+        Assert.True(filter.Matches(Sample with { Members = [Member.May, Member.Zena] }));
+        Assert.False(filter.Matches(Sample with { Members = [Member.May] }));
+        Assert.False(filter.Matches(Sample with { Members = Enum.GetValues<Member>() }));
+        Assert.False(filter.Matches(Sample));
+    }
+
+    [Fact]
+    public void 곡을_골라_볼_수_있다()
+    {
+        var filter = new VideoFilter { Song = "With" };
+
+        Assert.True(filter.Matches(Sample with { Songs = ["With", "Inside Out"] }));
+        Assert.False(filter.Matches(Sample));
+    }
+
+    [Fact]
     public void 즐겨찾기만_볼_수_있다()
     {
         Assert.True(new VideoFilter { FavoriteIds = new HashSet<string> { "a" } }.Matches(Sample));

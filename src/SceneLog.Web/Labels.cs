@@ -23,6 +23,16 @@ public static class Labels
         _ => source.ToString(),
     };
 
+    public static string For(Member member) => member switch
+    {
+        Member.Woni => "원이",
+        Member.Liv => "리브",
+        Member.Minami => "미나미",
+        Member.May => "메이",
+        Member.Zena => "제나",
+        _ => member.ToString(),
+    };
+
     public static string For(VideoCategory category) => category switch
     {
         VideoCategory.MusicVideo => "뮤직비디오",
@@ -56,6 +66,8 @@ public static class Labels
         string?[] parts =
         [
             filter.Category is { } category ? For(category) : null,
+            filter.Member is { } member ? For(member) : null,
+            filter.Song,
             filter.Type is { } type ? For(type) : null,
             filter.Source is { } source ? For(source) : null,
             filter.FavoriteIds is null ? null : "즐겨찾기",

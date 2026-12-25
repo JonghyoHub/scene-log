@@ -10,6 +10,10 @@ public static class Releases
 
     public static IReadOnlyList<Release> All { get; } =
     [
+        new("1.3", new DateOnly(2026, 12, 26),
+        [
+            "멤버와 곡으로 영상을 찾을 수 있어요. 휴대폰에서는 \"조건\"을 누르면 나와요.",
+        ]),
         new("1.2", new DateOnly(2026, 12, 26),
         [
             "다 본 영상을 목록에서 뺄 수 있어요.",

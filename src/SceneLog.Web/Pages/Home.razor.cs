@@ -15,6 +15,8 @@ public sealed partial class Home
     private static readonly TimeSpan UrlDelay = TimeSpan.FromMilliseconds(300);
 
     [SupplyParameterFromQuery(Name = "category")] public string? Category { get; set; }
+    [SupplyParameterFromQuery(Name = "member")] public string? Member { get; set; }
+    [SupplyParameterFromQuery(Name = "song")] public string? Song { get; set; }
     [SupplyParameterFromQuery(Name = "type")] public string? Type { get; set; }
     [SupplyParameterFromQuery(Name = "source")] public string? Source { get; set; }
     [SupplyParameterFromQuery(Name = "q")] public string? Search { get; set; }
@@ -28,6 +30,7 @@ public sealed partial class Home
 
     private IReadOnlyList<VideoCategory> _categories = [];
     private IReadOnlyList<VideoSource> _sources = [];
+    private IReadOnlyList<string> _songs = [];
     private Dictionary<VideoCategory, int> _categoryCounts = [];
     private int _categoryTotal;
 
@@ -60,8 +63,9 @@ public sealed partial class Home
 
     private bool HasFilter => State.Filter != new VideoFilter();
 
-    /// <summary>접어 둔 조건에서 고른 것.</summary>
-    private string SelectedConditions => Labels.For(new VideoFilter { Type = State.Filter.Type, Source = State.Filter.Source });
+    /// <summary>접어 둔 조건에서 고른 개수. 이름까지 적으면 좁은 화면에서 버튼이 두 줄로 밀린다.</summary>
+    private int FoldedCount =>
+        new object?[] { State.Filter.Member, State.Filter.Song, State.Filter.Type, State.Filter.Source }.Count(v => v is not null);
 
     private bool FavoritesOnly => State.Filter.FavoriteIds is not null;
 
@@ -84,7 +88,7 @@ public sealed partial class Home
         if (hasQuery)
         {
             State.Filter = WatchUrl.ParseFilter(
-                Category, Type, Source, Search,
+                Category, Member, Song, Type, Source, Search,
                 InFavorites ? Favorites.Ids : null, HideCompleted ? Watches.CompletedIds : null);
             State.RecentOldestFirst = RecentOldestFirst;
             State.AllOldestFirst = AllOldestFirst;
@@ -127,6 +131,7 @@ public sealed partial class Home
         Hidden.Reload();
         _categories = [.. catalog.Videos.SelectMany(v => v.Categories).Distinct().Order()];
         _sources = [.. catalog.Videos.Select(v => v.Source).Distinct().Order()];
+        _songs = [.. SongClassifier.All.Intersect(catalog.Videos.SelectMany(v => v.Songs))];
         _catalog = catalog;
         Filter();
         _listChanged = true;

@@ -54,6 +54,8 @@ try
     Console.WriteLine($"영상 {catalog.Videos.Count}개, API 호출 {youTube.CallCount}회(검색 {youTube.SearchCount}회) -> {outputPath}");
     PrintCounts("유형", catalog.Videos.GroupBy(v => v.Type));
     PrintCounts("출처", catalog.Videos.GroupBy(v => v.Source));
+    PrintCounts("멤버", catalog.Videos.SelectMany(v => v.Members).GroupBy(m => m));
+    PrintCounts("곡", catalog.Videos.SelectMany(v => v.Songs).GroupBy(s => s));
     PrintCounts("카테고리", catalog.Videos.SelectMany(v => v.Categories).GroupBy(c => c));
     return 0;
 }

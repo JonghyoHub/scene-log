@@ -9,6 +9,9 @@ public sealed record VideoDetails
 {
     public required string Id { get; init; }
     public required string Title { get; init; }
+
+    /// <summary>멤버와 곡을 찾는 데만 쓰고 목록에는 남기지 않는다.</summary>
+    public string Description { get; init; } = "";
     public required string ChannelId { get; init; }
     public required string ChannelTitle { get; init; }
     public required DateTimeOffset PublishedAt { get; init; }
@@ -164,6 +167,7 @@ public sealed class YouTubeClient : IYouTubeClient
         {
             Id = item.GetProperty("id").GetString()!,
             Title = snippet.GetProperty("title").GetString()!,
+            Description = snippet.TryGetProperty("description", out var description) ? description.GetString()! : "",
             ChannelId = snippet.GetProperty("channelId").GetString()!,
             ChannelTitle = snippet.GetProperty("channelTitle").GetString()!,
             PublishedAt = snippet.GetProperty("publishedAt").GetDateTimeOffset(),

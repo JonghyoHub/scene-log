@@ -88,11 +88,41 @@
                 }
             </div>
             <div class="selects @(_showMore ? "open" : null)">
-                <button type="button" class="button only-narrow" aria-expanded="@Pressed(_showMore)"
+                <button type="button" class="button only-narrow @(FoldedCount > 0 ? "active" : null)" aria-expanded="@Pressed(_showMore)"
                         @onclick="@(() => _showMore = !_showMore)">
-                    조건@(SelectedConditions is "" ? "" : $": {SelectedConditions}")
+                    조건@(FoldedCount > 0 ? $" {FoldedCount}" : "")
                 </button>
                 <div class="folded">
+                    <div class="members" role="group" aria-label="멤버">
+                        @foreach (var member in Enum.GetValues<Member>())
+                        {
+                            var isSelected = State.Filter.Member == member;
+                            <button type="button" class="button toggle" aria-pressed="@Pressed(isSelected)"
+                                    @onclick="@(() => Apply(State.Filter with { Member = isSelected ? null : member }))">
+                                @Labels.For(member)
+                            </button>
+                        }
+                    </div>
+                    <label class="select only-wide">
+                        멤버
+                        <select value="@State.Filter.Member" @onchange="@(e => Apply(State.Filter with { Member = Parse<Member>(e) }))">
+                            <option value="">전체</option>
+                            @foreach (var member in Enum.GetValues<Member>())
+                            {
+                                <option value="@member">@Labels.For(member)</option>
+                            }
+                        </select>
+                    </label>
+                    <label class="select">
+                        곡
+                        <select value="@State.Filter.Song" @onchange="@(e => Apply(State.Filter with { Song = e.Value is "" ? null : e.Value as string }))">
+                            <option value="">전체</option>
+                            @foreach (var song in _songs)
+                            {
+                                <option value="@song">@song</option>
+                            }
+                        </select>
+                    </label>
                     <label class="select">
                         유형
                         <select value="@State.Filter.Type" @onchange="@(e => Apply(State.Filter with { Type = Parse<VideoType>(e) }))">

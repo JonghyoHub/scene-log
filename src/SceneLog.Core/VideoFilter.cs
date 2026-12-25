@@ -6,6 +6,9 @@ public sealed record VideoFilter
     public VideoCategory? Category { get; init; }
     public VideoType? Type { get; init; }
     public VideoSource? Source { get; init; }
+    /// <summary>고르면 다섯 명이 모두 적힌 단체 영상은 뺀다.</summary>
+    public Member? Member { get; init; }
+    public string? Song { get; init; }
     public string Search { get; init; } = "";
 
     /// <summary>즐겨찾기만 볼 때 즐겨찾기한 영상의 ID.</summary>
@@ -14,6 +17,8 @@ public sealed record VideoFilter
     /// <summary>시청 완료를 뺄 때 다 본 영상의 ID.</summary>
     public IReadOnlySet<string>? CompletedIds { get; init; }
 
+    private static readonly int MemberCount = Enum.GetValues<Member>().Length;
+
     public bool Matches(Video video) =>
         MatchesExceptCategory(video) && (Category is not { } category || video.Categories.Contains(category));
 
@@ -21,6 +26,8 @@ public sealed record VideoFilter
     public bool MatchesExceptCategory(Video video) =>
         (Type is null || video.Type == Type)
         && (Source is null || video.Source == Source)
+        && (Member is not { } member || (video.Members.Count < MemberCount && video.Members.Contains(member)))
+        && (Song is null || video.Songs.Contains(Song))
         && (FavoriteIds is null || FavoriteIds.Contains(video.Id))
         && (CompletedIds is null || !CompletedIds.Contains(video.Id))
         && Search.Split(' ', StringSplitOptions.RemoveEmptyEntries).All(word =>

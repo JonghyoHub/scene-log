@@ -164,6 +164,8 @@ else
 
     [SupplyParameterFromQuery(Name = "binge")] public bool IsBinge { get; set; }
     [SupplyParameterFromQuery(Name = "category")] public string? Category { get; set; }
+    [SupplyParameterFromQuery(Name = "member")] public string? Member { get; set; }
+    [SupplyParameterFromQuery(Name = "song")] public string? Song { get; set; }
     [SupplyParameterFromQuery(Name = "type")] public string? Type { get; set; }
     [SupplyParameterFromQuery(Name = "source")] public string? Source { get; set; }
     [SupplyParameterFromQuery(Name = "q")] public string? Search { get; set; }
@@ -240,7 +242,7 @@ else
         _completedAtOpen ??= [.. Watches.CompletedIds];
         _completedAtOpen.Remove(Id);
         var filter = WatchUrl.ParseFilter(
-            Category, Type, Source, Search, favoriteIds, HideCompleted ? _completedAtOpen : null);
+            Category, Member, Song, Type, Source, Search, favoriteIds, HideCompleted ? _completedAtOpen : null);
         _list = new VideoList(filter, WatchUrl.ParseRecentDays(Recent), OldestFirst);
         var visible = catalog!.Videos.Where(v => v.Id == Id || !Hidden.Ids.Contains(v.Id)).ToList();
         var now = Time.GetUtcNow();

@@ -217,6 +217,8 @@ public sealed class VideoCollector(
             Categories = manual?.Categories
                 ?? CategoryClassifier.Classify(
                     details.Title, type, source, knownCategories.GetValueOrDefault(details.Id) ?? []),
+            Members = MemberClassifier.Classify(details.Title, details.Description, source),
+            Songs = SongClassifier.Classify(details.Title, details.Description),
             Embeddable = details.Embeddable,
         };
     }

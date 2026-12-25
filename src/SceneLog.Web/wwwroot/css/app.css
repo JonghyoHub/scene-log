@@ -175,14 +175,14 @@ main { padding: 8px var(--gutter) 48px; }
 }
 
 .chips button:hover, .choices button:hover, .more:hover, .button:hover { background: var(--surface-hover); }
-.chips button[aria-pressed=true], .choices button[aria-pressed=true], .toggle[aria-pressed=true] { background: var(--light); color: var(--on-light); font-weight: 600; }
+.chips button[aria-pressed=true], .choices button[aria-pressed=true], .toggle[aria-pressed=true], .button.active { background: var(--light); color: var(--on-light); font-weight: 600; }
 .count { color: var(--muted); font-size: 0.875em; font-weight: 400; font-variant-numeric: tabular-nums; }
 .chips [aria-pressed=true] .count { color: inherit; }
 
 /* 카테고리 옆의 좁은 틈에 끼지 않도록 늘 한 줄을 차지한다. */
 .selects { display: flex; flex: none; width: 100%; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
 .folded { display: contents; }
-.only-narrow { display: none; }
+.only-narrow, .members { display: none; }
 .selects .collected { margin-left: auto; }
 .collected { color: var(--muted); font-size: 14px; }
 .select { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 15px; }
@@ -668,8 +668,11 @@ footer { padding: 24px var(--gutter) 40px; color: var(--muted); font-size: 14px;
 
     /* 자주 쓰는 버튼만 두고 나머지는 "조건"을 눌러 펼친다. */
     .selects { gap: 10px 8px; }
-    .selects .button { padding-inline: 14px; }
+    .selects .button { padding-inline: 12px; }
     .only-narrow { display: inline-flex; }
+    .only-wide { display: none; }
+    .members { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; width: 100%; }
+    .selects .members .button { justify-content: center; padding-inline: 0; }
     .folded { display: none; }
     .open .folded { display: flex; flex-wrap: wrap; order: 1; align-items: center; gap: 10px 16px; width: 100%; }
     .selects .collected { width: 100%; margin: 0; }

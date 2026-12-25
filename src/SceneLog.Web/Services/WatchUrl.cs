@@ -17,10 +17,12 @@ public static class WatchUrl
         });
 
     public static VideoFilter ParseFilter(
-        string? category, string? type, string? source, string? search,
+        string? category, string? member, string? song, string? type, string? source, string? search,
         IReadOnlySet<string>? favoriteIds, IReadOnlySet<string>? completedIds) => new()
     {
         Category = ParseEnum<VideoCategory>(category),
+        Member = ParseEnum<Member>(member),
+        Song = SongClassifier.All.FirstOrDefault(s => s == song),
         Type = ParseEnum<VideoType>(type),
         Source = ParseEnum<VideoSource>(source),
         Search = search ?? "",
@@ -45,6 +47,8 @@ public static class WatchUrl
     public static void AddFilter(Dictionary<string, object?> query, VideoFilter filter)
     {
         query["category"] = filter.Category?.ToString();
+        query["member"] = filter.Member?.ToString();
+        query["song"] = filter.Song;
         query["type"] = filter.Type?.ToString();
         query["source"] = filter.Source?.ToString();
         query["favorites"] = TrueOrNone(filter.FavoriteIds is not null);

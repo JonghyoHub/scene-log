@@ -18,6 +18,16 @@ public enum VideoSource
     Variety,
 }
 
+/// <summary>화면에서도 이 순서로 보여준다.</summary>
+public enum Member
+{
+    Woni,
+    Liv,
+    Minami,
+    May,
+    Zena,
+}
+
 /// <summary>화면의 카테고리 칩도 이 순서로 보여준다.</summary>
 public enum VideoCategory
 {
@@ -53,6 +63,11 @@ public sealed record Video
     public required VideoType Type { get; init; }
     public required VideoSource Source { get; init; }
     public required IReadOnlyList<VideoCategory> Categories { get; init; }
+
+    /// <summary>제목이나 해시태그에 이름이 적힌 멤버. 적히지 않은 영상은 비어 있다.</summary>
+    public IReadOnlyList<Member> Members { get => field ?? []; init; } = [];
+
+    public IReadOnlyList<string> Songs { get => field ?? []; init; } = [];
 
     /// <summary>false면 사이트 안에서 재생할 수 없어 유튜브로 연다.</summary>
     public required bool Embeddable { get; init; }

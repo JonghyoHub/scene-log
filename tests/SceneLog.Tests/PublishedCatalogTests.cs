@@ -21,6 +21,20 @@ public class PublishedCatalogTests
     }
 
     [Fact]
+    public async Task 멤버와_곡이_없는_예전_목록도_읽는다()
+    {
+        const string old = """
+            {"generatedAt":"2026-12-26T00:00:00+00:00","videos":[{"id":"a","title":"t","channelId":"UC","channelTitle":"c",
+            "publishedAt":"2026-12-25T00:00:00+00:00","durationSeconds":1,"type":"Video","source":"Official","categories":[],"embeddable":true}]}
+            """;
+
+        var video = Assert.Single((await LoadAsync(HttpStatusCode.OK, old)).Videos);
+
+        Assert.Empty(video.Members);
+        Assert.Empty(video.Songs);
+    }
+
+    [Fact]
     public Task 배포된_목록이_사라졌으면_수집을_멈춘다() =>
         Assert.ThrowsAsync<InvalidOperationException>(() => LoadAsync(HttpStatusCode.NotFound, ""));
 
