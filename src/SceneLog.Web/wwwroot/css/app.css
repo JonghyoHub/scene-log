@@ -123,6 +123,7 @@ main { padding: 8px var(--gutter) 48px; }
 .chips [aria-pressed=true] .count { color: inherit; }
 
 .selects { display: flex; flex-wrap: wrap; gap: 10px 16px; }
+.collected { color: var(--muted); font-size: 14px; }
 .select { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 15px; }
 
 .select select {

@@ -8,6 +8,7 @@
 @inject SettingsStore Settings
 @inject BingeHistory History
 @inject NavigationManager Navigation
+@inject TimeProvider Time
 @inject IJSRuntime JS
 
 <PageTitle>SceneLog</PageTitle>
@@ -83,6 +84,10 @@
                 <a class="button" href="manage">관리</a>
                 <a class="button" href="about">이용 안내</a>
             </div>
+            <p class="collected">
+                마지막 수집 @KoreanTime.From(_catalog.GeneratedAt).ToString("MM.dd HH:mm")
+                (@Labels.Ago(Time.GetUtcNow() - _catalog.GeneratedAt))
+            </p>
         </div>
 
         <VideoSection Id="recent" Title="최근 일주일" Videos="_recent" Limit="State.RecentLimit" @bind-OldestFirst="State.RecentOldestFirst"
@@ -129,6 +134,5 @@
 {
     <footer>
         <p>개인이 만든 비공식 팬 사이트예요. 영상의 권리는 각 채널에 있어요.</p>
-        <p>마지막 수집 @KoreanTime.From(_catalog.GeneratedAt).ToString("yyyy.MM.dd HH:mm")</p>
     </footer>
 }

@@ -165,7 +165,7 @@ public class VideoCollectorTests
     private static VideoCatalog Published(TimeSpan searchedAgo, params FoundVideo[] videos) => new()
     {
         GeneratedAt = DateTimeOffset.UtcNow,
-        SearchedAt = DateTimeOffset.UtcNow - searchedAgo,
+        ChannelSearchedAt = new Dictionary<string, DateTimeOffset> { ["UCchannel"] = DateTimeOffset.UtcNow - searchedAgo },
         Videos =
         [
             .. videos.Select(v => new Video
@@ -228,7 +228,7 @@ public class VideoCollectorTests
         var catalog = await new VideoCollector(_youTube, WatchingConfig, TimeProvider.System, published).CollectAsync();
 
         Assert.Contains(catalog.Videos, v => v.Id == "old");
-        Assert.Equal(published.SearchedAt, catalog.SearchedAt);
+        Assert.Equal(published.ChannelSearchedAt, catalog.ChannelSearchedAt);
         Assert.Equal(0, _youTube.SearchCount);
     }
 
@@ -242,7 +242,7 @@ public class VideoCollectorTests
         var catalog = await new VideoCollector(_youTube, WatchingConfig, TimeProvider.System, published).CollectAsync();
 
         Assert.Contains(catalog.Videos, v => v.Id == "hidden");
-        Assert.True(catalog.SearchedAt > published.SearchedAt);
+        Assert.True(catalog.ChannelSearchedAt["UCchannel"] > published.ChannelSearchedAt["UCchannel"]);
     }
 
     [Fact]
@@ -255,8 +255,26 @@ public class VideoCollectorTests
         var catalog = await collector.CollectAsync();
 
         Assert.Equal(3, catalog.Videos.Count);
-        Assert.Equal(published.SearchedAt, catalog.SearchedAt);
+        Assert.Equal(published.ChannelSearchedAt, catalog.ChannelSearchedAt);
         Assert.Contains(collector.Warnings, w => w.Contains("검색"));
+    }
+
+    [Fact]
+    public async Task 검색한_지_오래된_채널부터_나눠서_검색한다()
+    {
+        WatchChannelConfig[] channels = [.. Enumerable.Range(1, 25).Select(i => new WatchChannelConfig($"방송 {i}", $"UC{i}"))];
+        var config = _config with { Watch = Watch with { Channels = channels } };
+        VideoCatalog? catalog = null;
+
+        List<int> searched = [];
+        for (var run = 0; run < 4; run++)
+        {
+            catalog = await new VideoCollector(_youTube, config, TimeProvider.System, catalog).CollectAsync();
+            searched.Add(catalog.ChannelSearchedAt.Count);
+        }
+
+        Assert.Equal([10, 20, 25, 25], searched);
+        Assert.Equal(25, _youTube.SearchCount);
     }
 
     [Theory]

@@ -66,7 +66,8 @@ public sealed record VideoCatalog
     /// <summary>공식 채널의 타이틀 이미지. 뒤에 =w1024 같은 크기 지정을 붙여 쓴다.</summary>
     public string? BannerUrl { get; init; }
 
-    /// <summary>외부 채널 안을 마지막으로 검색한 시각. 다음 수집이 읽어 하루 한 번만 검색한다.</summary>
-    public DateTimeOffset? SearchedAt { get; init; }
+    /// <summary>외부 채널 ID별로 마지막으로 검색한 시각. 다음 수집이 읽어 차례가 된 채널만 검색한다.</summary>
+    public IReadOnlyDictionary<string, DateTimeOffset> ChannelSearchedAt { get; init; } =
+        new Dictionary<string, DateTimeOffset>();
     public required IReadOnlyList<Video> Videos { get; init; }
 }
