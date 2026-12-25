@@ -48,10 +48,10 @@ public sealed record PlaylistConfig(string Name, string Id, VideoCategory Catego
 public sealed record SeriesConfig(
     string Name, VideoSource Source, IReadOnlyList<VideoCategory> Categories, IReadOnlyList<string> VideoIds);
 
-/// <param name="PublishedUrl">배포된 목록의 주소. 앞서 찾은 영상을 여기서 이어받는다.</param>
+/// <param name="PublishedUrl">배포된 목록의 주소. 앞서 찾은 영상을 여기서 이어받는다. 첫 배포 전에는 비워 둔다.</param>
 /// <param name="ExcludedIds">이름은 있지만 목록에 넣지 않을 영상.</param>
 public sealed record WatchConfig(
-    Uri PublishedUrl,
+    Uri? PublishedUrl,
     IReadOnlyList<string> Keywords,
     IReadOnlyList<WatchChannelConfig> Channels,
     IReadOnlyList<string> ExcludedIds);

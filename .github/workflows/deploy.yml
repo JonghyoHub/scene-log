@@ -7,6 +7,10 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      restore_run_id:
+        description: 목록을 복구할 때만 입력. 백업이 있는 실행의 ID
+        required: false
 
 permissions:
   contents: read
@@ -19,6 +23,9 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read # 다른 실행의 백업을 받을 때 쓴다.
     steps:
       - uses: actions/checkout@v7
         with:
@@ -31,11 +38,31 @@ jobs:
       - name: 테스트
         run: dotnet test tests/SceneLog.Tests -c Release
 
+      - name: 백업 받기
+        if: inputs.restore_run_id
+        run: gh run download "$RUN_ID" --name video-list --dir backup
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ inputs.restore_run_id }}
+
       # 실패하면 여기서 멈추고, 이미 배포된 사이트가 그대로 남는다.
       - name: 영상 수집
-        run: dotnet run --project src/SceneLog.Collector -c Release
+        run: >-
+          dotnet run --project src/SceneLog.Collector -c Release --
+          config/collector.json "$OUTPUT" ${{ inputs.restore_run_id && 'backup/videos.json' || '' }}
         env:
           YouTube__ApiKey: ${{ secrets.YOUTUBE_API_KEY }}
+          OUTPUT: src/SceneLog.Web/wwwroot/data/videos.json
+
+      # 외부 채널에서 찾은 영상은 배포된 목록에만 있어서 따로 남긴다. 유튜브 규정에 따라 30일을 넘기지 않는다.
+      - name: 목록 백업
+        uses: actions/upload-artifact@v7
+        with:
+          name: video-list
+          path: src/SceneLog.Web/wwwroot/data/videos.json
+          if-no-files-found: error
+          retention-days: 14
 
       - name: 사이트 빌드
         run: dotnet publish src/SceneLog.Web -c Release -o out
@@ -66,3 +93,32 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v5
+
+  # 공개 저장소에 60일 동안 활동이 없으면 GitHub가 예약 실행을 끈다. 꺼진 뒤에는 알릴 수 없으니 미리 이슈로 알린다.
+  remind:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: 예약 실행 중단 예고
+        run: |
+          title="예약 수집이 곧 멈춰요"
+          last=$(gh api "repos/$GH_REPO/commits/$GITHUB_SHA" --jq .commit.committer.date)
+          days=$(( ($(date +%s) - $(date -d "$last" +%s)) / 86400 ))
+          open=$(gh issue list --state open --author "app/github-actions" --limit 100 --json number,title \
+            --jq ".[] | select(.title == \"$title\") | .number" | head -n 1)
+          echo "마지막 커밋 ${days}일 전, 열린 알림 ${open:-없음}"
+
+          if [ "$days" -ge "$REMIND_AFTER_DAYS" ] && [ -z "$open" ]; then
+            gh issue create --title "$title" --assignee "$GITHUB_REPOSITORY_OWNER" --body \
+              "마지막 커밋이 ${days}일 전이에요. 60일 동안 활동이 없으면 GitHub가 예약 실행을 꺼서 새 영상이 모이지 않아요. main에 커밋을 올리면 이 이슈는 자동으로 닫혀요. 이미 꺼졌으면 Actions 화면에서 다시 켜 주세요."
+          elif [ "$days" -lt "$REMIND_AFTER_DAYS" ] && [ -n "$open" ]; then
+            gh issue close "$open" --comment "새 커밋이 올라와서 닫아요."
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          REMIND_AFTER_DAYS: 45

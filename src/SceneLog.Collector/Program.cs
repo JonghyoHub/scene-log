@@ -3,9 +3,11 @@ using Microsoft.Extensions.Configuration;
 using SceneLog.Collector;
 using SceneLog.Core;
 
-// 사용법: SceneLog.Collector [설정 파일] [출력 파일]
+// 사용법: SceneLog.Collector [설정 파일] [출력 파일] [백업 파일]
+// 백업 파일을 주면 배포된 목록 대신 백업에서 앞서 찾은 영상을 이어받는다.
 var configPath = args.ElementAtOrDefault(0) ?? "config/collector.json";
 var outputPath = args.ElementAtOrDefault(1) ?? "src/SceneLog.Web/wwwroot/data/videos.json";
+var backupPath = args.ElementAtOrDefault(2);
 
 // 로컬은 user-secrets, GitHub Actions는 환경 변수 YouTube__ApiKey를 쓴다.
 var apiKey = new ConfigurationBuilder()
@@ -25,11 +27,15 @@ try
     var config = CollectorConfig.Load(configPath);
 
     VideoCatalog? published = null;
-    if (config.Watch is { } watch)
+    if (backupPath is not null)
+    {
+        published = await PublishedCatalog.LoadBackupAsync(backupPath);
+    }
+    else if (config.Watch?.PublishedUrl is { } publishedUrl)
     {
         // API 키 헤더가 다른 서버로 가지 않도록 따로 만든다.
         using var publishedHttp = new HttpClient();
-        published = await PublishedCatalog.LoadAsync(publishedHttp, watch.PublishedUrl);
+        published = await PublishedCatalog.LoadAsync(publishedHttp, publishedUrl);
     }
 
     var collector = new VideoCollector(youTube, config, TimeProvider.System, published);
