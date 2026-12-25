@@ -1,0 +1,28 @@
+# SceneLog
+
+리센느(RESCENE) 영상을 한곳에 모아 보는 비공식 팬 사이트입니다. 공식 채널과 원이 채널, 음악방송과 예능에 나온 영상을 모아 이어보기, 몰아보기, 즐겨찾기로 볼 수 있습니다.
+
+개인이 만들었고 소속사나 유튜브와는 관계가 없습니다. 영상은 유튜브 플레이어로 재생하며, 영상과 이미지의 권리는 각 권리자에게 있습니다.
+
+## 구성
+
+| 위치 | 내용 |
+|---|---|
+| `src/SceneLog.Collector` | YouTube Data API로 영상 목록을 만드는 수집 프로그램 |
+| `src/SceneLog.Web` | 목록과 재생 화면 (Blazor WebAssembly) |
+| `src/SceneLog.Core` | 둘이 함께 쓰는 형식과 규칙 |
+| `config/collector.json` | 수집할 채널과 재생목록, 영상별 카테고리 직접 지정 |
+
+GitHub Actions가 2시간마다 영상을 모아 GitHub Pages에 배포합니다.
+
+## 로컬에서 실행
+
+.NET 10 SDK와 YouTube Data API 키가 필요합니다. 저장소 루트에서 실행합니다.
+
+```
+dotnet user-secrets set "YouTube:ApiKey" "발급받은 키" --project src/SceneLog.Collector
+dotnet run --project src/SceneLog.Collector
+dotnet run --project src/SceneLog.Web
+```
+
+배포할 때는 저장소의 Actions 비밀 값 `YOUTUBE_API_KEY`에 키를 넣습니다.

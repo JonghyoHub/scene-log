@@ -1,0 +1,68 @@
+name: 수집과 배포
+
+on:
+  schedule:
+    # 2시간마다. 정각에는 실행이 몰려 늦어지기 쉬워서 비켜 둔다.
+    - cron: "17 */2 * * *"
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: 테스트
+        run: dotnet test tests/SceneLog.Tests -c Release
+
+      # 실패하면 여기서 멈추고, 이미 배포된 사이트가 그대로 남는다.
+      - name: 영상 수집
+        run: dotnet run --project src/SceneLog.Collector -c Release
+        env:
+          YouTube__ApiKey: ${{ secrets.YOUTUBE_API_KEY }}
+
+      - name: 사이트 빌드
+        run: dotnet publish src/SceneLog.Web -c Release -o out
+
+      # Pages는 /저장소이름/ 아래에 올라가고, 없는 주소에는 404.html을 보여준다.
+      # /watch/... 주소를 바로 열어도 앱이 뜨도록 index.html을 404.html로도 둔다.
+      - name: Pages 주소에 맞추기
+        working-directory: out/wwwroot
+        run: |
+          sed -i 's|<base href="/" />|<base href="/${{ github.event.repository.name }}/" />|' index.html
+          grep -q '<base href="/${{ github.event.repository.name }}/" />' index.html
+          cp index.html 404.html
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: out/wwwroot
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
