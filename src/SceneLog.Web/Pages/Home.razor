@@ -1,0 +1,98 @@
+@page "/"
+@implements IAsyncDisposable
+@inject HttpClient Http
+@inject IJSRuntime JS
+
+<PageTitle>SceneLog</PageTitle>
+
+<div class="banner">
+    @if (_catalog?.BannerUrl is { } banner)
+    {
+        <img src="@(banner)=w2048-rj" srcset="@(banner)=w1024-rj 1024w, @(banner)=w2048-rj 2048w" sizes="100vw"
+             alt="리센느 공식 채널의 타이틀 이미지" referrerpolicy="no-referrer" />
+        <img class="logo" src="images/rescene-logo.png" alt="RESCENE" width="576" height="212" />
+    }
+</div>
+
+<header class="top">
+    <h1>SceneLog</h1>
+    <input class="search" type="search" placeholder="제목이나 채널 검색" aria-label="제목이나 채널 검색"
+           value="@_filter.Search" @oninput="@(e => Apply(_filter with { Search = e.Value as string ?? "" }))" />
+</header>
+
+<main>
+    @if (_failed)
+    {
+        <div class="notice">
+            <p>영상 목록을 불러오지 못했어요.</p>
+            <button type="button" @onclick="LoadAsync">다시 시도</button>
+        </div>
+    }
+    else if (_catalog is null)
+    {
+        <p class="notice" role="status">영상 목록을 불러오는 중이에요.</p>
+    }
+    else
+    {
+        <div class="filters">
+            <div class="chips" role="group" aria-label="카테고리">
+                <button type="button" aria-pressed="@Pressed(_filter.Category is null)"
+                        @onclick="@(() => Apply(_filter with { Category = null }))">
+                    전체 <span class="count">@_categoryTotal.ToString("N0")</span>
+                </button>
+                @foreach (var category in _categories)
+                {
+                    <button type="button" @key="category" aria-pressed="@Pressed(_filter.Category == category)"
+                            @onclick="@(() => Apply(_filter with { Category = category }))">
+                        @Labels.For(category)
+                        <span class="count">@_categoryCounts.GetValueOrDefault(category).ToString("N0")</span>
+                    </button>
+                }
+            </div>
+            <div class="selects">
+                <label class="select">
+                    유형
+                    <select value="@_filter.Type" @onchange="@(e => Apply(_filter with { Type = Parse<VideoType>(e) }))">
+                        <option value="">전체</option>
+                        @foreach (var type in Enum.GetValues<VideoType>())
+                        {
+                            <option value="@type">@Labels.For(type)</option>
+                        }
+                    </select>
+                </label>
+                <label class="select">
+                    출처
+                    <select value="@_filter.Source" @onchange="@(e => Apply(_filter with { Source = Parse<VideoSource>(e) }))">
+                        <option value="">전체</option>
+                        @foreach (var source in _sources)
+                        {
+                            <option value="@source">@Labels.For(source)</option>
+                        }
+                    </select>
+                </label>
+            </div>
+        </div>
+
+        <VideoSection Id="recent" Title="최근 일주일" Videos="_recent" Limit="_recentLimit"
+                      EmptyMessage="@(HasFilter ? "최근 일주일에는 조건에 맞는 영상이 없어요." : "최근 일주일에 올라온 영상이 없어요.")">
+            @if (_recent.Count > _recentLimit)
+            {
+                <button type="button" class="more" @onclick="@(() => _recentLimit = int.MaxValue)">
+                    @(_recent.Count - _recentLimit)개 더 보기
+                </button>
+            }
+        </VideoSection>
+
+        <VideoSection Id="all" Title="전체 영상" Videos="_all" Limit="_allLimit" OnSortChanged="ResetAllLimit"
+                      EmptyMessage="조건에 맞는 영상이 없어요." />
+        <div @ref="_sentinel"></div>
+    }
+</main>
+
+@if (_catalog is not null)
+{
+    <footer>
+        <p>개인이 만든 비공식 팬 사이트예요. 영상의 권리는 각 채널에 있어요.</p>
+        <p>마지막 수집 @KoreanTime.From(_catalog.GeneratedAt).ToString("yyyy.MM.dd HH:mm")</p>
+    </footer>
+}

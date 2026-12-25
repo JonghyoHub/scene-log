@@ -1,0 +1,23 @@
+<a class="card" href="https://www.youtube.com/watch?v=@Video.Id" target="_blank" rel="noopener">
+    <span class="thumb">
+        <img src="https://i.ytimg.com/vi/@Video.Id/hqdefault.jpg" alt="" loading="lazy" width="480" height="360" />
+        <span class="tags">
+            <span class="tag tag-source @SourceClass">@Labels.SourceTag(Video)</span>
+            <span class="tag">@Labels.For(Video.Type)</span>
+        </span>
+        <span class="duration">@Labels.Duration(Video.DurationSeconds)</span>
+    </span>
+    <span class="title" title="@Video.Title">@Video.Title</span>
+    <time datetime="@Video.PublishedAt.ToString("O")">@KoreanTime.From(Video.PublishedAt).ToString("yyyy.MM.dd")</time>
+</a>
+
+@code {
+    [Parameter, EditorRequired] public required Video Video { get; set; }
+
+    private string? SourceClass => Video.Source switch
+    {
+        VideoSource.Official => "official",
+        VideoSource.Woni => "woni",
+        _ => null,
+    };
+}

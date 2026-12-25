@@ -1,0 +1,48 @@
+using SceneLog.Core;
+
+namespace SceneLog.Tests;
+
+public class VideoFilterTests
+{
+    private static readonly Video Sample = new()
+    {
+        Id = "a",
+        Title = "RESCENE (리센느) 'With' Dance Practice",
+        ChannelId = "UC",
+        ChannelTitle = "KBS Kpop",
+        PublishedAt = default,
+        DurationSeconds = 60,
+        Type = VideoType.Video,
+        Source = VideoSource.MusicShow,
+        Categories = [VideoCategory.MusicShow, VideoCategory.Dance],
+        Embeddable = true,
+    };
+
+    [Theory]
+    [InlineData("", true)]
+    [InlineData("rescene with", true)]
+    [InlineData("리센느  kbs", true)]
+    [InlineData("rescene 없는말", false)]
+    public void 검색어를_모두_포함해야_맞는다(string search, bool expected) =>
+        Assert.Equal(expected, new VideoFilter { Search = search }.Matches(Sample));
+
+    [Fact]
+    public void 고른_조건을_모두_만족해야_맞는다()
+    {
+        var filter = new VideoFilter { Category = VideoCategory.Dance, Type = VideoType.Video, Source = VideoSource.MusicShow };
+
+        Assert.True(filter.Matches(Sample));
+        Assert.False((filter with { Category = VideoCategory.Vlog }).Matches(Sample));
+        Assert.False((filter with { Type = VideoType.Short }).Matches(Sample));
+        Assert.False((filter with { Source = VideoSource.Official }).Matches(Sample));
+        Assert.True((filter with { Category = VideoCategory.Vlog }).MatchesExceptCategory(Sample));
+    }
+
+    [Theory]
+    [InlineData("2026-12-18T15:00:00Z", true)] // 한국 시간 19일 0시
+    [InlineData("2026-12-18T14:59:59Z", false)] // 한국 시간 18일 23시 59분
+    [InlineData("2026-12-25T12:00:00Z", true)]
+    public void 최근_일주일은_한국_시간으로_오늘을_포함한_7일이다(string publishedAt, bool expected) =>
+        Assert.Equal(expected, KoreanTime.IsRecent(
+            DateTimeOffset.Parse(publishedAt), DateTimeOffset.Parse("2026-12-25T12:30:00Z")));
+}

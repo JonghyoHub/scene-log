@@ -1,0 +1,50 @@
+<section aria-labelledby="@Id">
+    <header class="section-head">
+        <h2 id="@Id">@Title <span class="count">@Videos.Count.ToString("N0")</span></h2>
+        <label class="select">
+            <span class="sr-only">@Title 정렬</span>
+            <select value="@(_oldestFirst ? "oldest" : "newest")" @onchange="ChangeSort">
+                <option value="newest">최신순</option>
+                <option value="oldest">오래된순</option>
+            </select>
+        </label>
+    </header>
+
+    @if (Videos.Count == 0)
+    {
+        <p class="empty">@EmptyMessage</p>
+    }
+    else
+    {
+        <div class="grid">
+            @foreach (var video in Ordered.Take(Limit))
+            {
+                <VideoCard @key="video.Id" Video="video" />
+            }
+        </div>
+    }
+    @ChildContent
+</section>
+
+@code {
+    [Parameter, EditorRequired] public required string Id { get; set; }
+    [Parameter, EditorRequired] public required string Title { get; set; }
+    [Parameter, EditorRequired] public required string EmptyMessage { get; set; }
+
+    /// <summary>최신순으로 정렬된 영상.</summary>
+    [Parameter, EditorRequired] public required IReadOnlyList<Video> Videos { get; set; }
+
+    [Parameter] public int Limit { get; set; } = int.MaxValue;
+    [Parameter] public EventCallback OnSortChanged { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private bool _oldestFirst;
+
+    private IEnumerable<Video> Ordered => _oldestFirst ? Videos.Reverse() : Videos;
+
+    private Task ChangeSort(ChangeEventArgs e)
+    {
+        _oldestFirst = e.Value as string == "oldest";
+        return OnSortChanged.InvokeAsync();
+    }
+}

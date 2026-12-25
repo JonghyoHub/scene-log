@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SceneLog.Collector/SceneLog.Collector.csproj" />
+    <Project Path="src/SceneLog.Core/SceneLog.Core.csproj" />
+    <Project Path="src/SceneLog.Web/SceneLog.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SceneLog.Tests/SceneLog.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,239 @@
+/* 색은 리센느 로고의 회청색과 공식 채널 타이틀 이미지의 벽, 의상 색에 맞췄다. */
+:root {
+    color-scheme: dark;
+    --bg: #232e34;
+    --surface: #33424a;
+    --surface-hover: #41535c;
+    --ink: #f4f2f9;
+    --muted: #b3bec7;
+    --brand: #8da8b1;
+    --light: #e9e6f2;
+    --woni: #ecc9d8;
+    --on-light: #1b2429;
+    --gutter: clamp(16px, 4vw, 48px);
+}
+
+*, *::before, *::after { box-sizing: border-box; min-width: 0; }
+
+body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 16px/1.5 Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+}
+
+h1, h2, p { margin: 0; }
+h1:focus { outline: none; }
+a { color: inherit; }
+button, input, select { font: inherit; color: inherit; }
+button, select { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.banner {
+    position: relative;
+    height: clamp(150px, 20vw, 300px);
+    background: linear-gradient(#5b6c75, var(--bg));
+}
+
+.banner img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 46%; }
+
+/* 얼굴과 겹치지 않게 오른쪽 벽에 둔다. */
+.banner .logo {
+    position: absolute;
+    right: var(--gutter);
+    bottom: 28%;
+    z-index: 1;
+    width: clamp(88px, 10.5vw, 200px);
+    height: auto;
+}
+
+/* 이미지 아래쪽을 배경색으로 이어 준다. */
+.banner::after {
+    content: "";
+    position: absolute;
+    inset: 50% 0 -1px;
+    background: linear-gradient(transparent, var(--bg));
+}
+
+.top {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 12px var(--gutter);
+    background: var(--bg);
+}
+
+.top h1 { flex: none; font: 700 34px/1 Almendra, Georgia, serif; }
+
+.search {
+    width: min(100%, 360px);
+    height: 44px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 22px;
+    background: var(--surface);
+}
+
+.search::placeholder { color: var(--muted); }
+
+main { padding: 8px var(--gutter) 48px; }
+
+.filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 24px;
+}
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.chips button, .more, .notice button {
+    flex: none;
+    min-height: 40px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 20px;
+    background: var(--surface);
+}
+
+.chips button:hover, .more:hover, .notice button:hover { background: var(--surface-hover); }
+.chips button[aria-pressed=true] { background: var(--light); color: var(--on-light); font-weight: 600; }
+.count { color: var(--muted); font-size: 0.875em; font-weight: 400; font-variant-numeric: tabular-nums; }
+.chips [aria-pressed=true] .count { color: inherit; }
+
+.selects { display: flex; gap: 16px; }
+.select { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 15px; }
+
+.select select {
+    height: 40px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--ink);
+}
+
+section { margin-top: 36px; }
+
+.section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+}
+
+h2 { font-size: 22px; letter-spacing: -0.02em; }
+h2 .count { margin-left: 4px; font-size: 16px; }
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
+    gap: 28px 20px;
+}
+
+.card { display: flex; flex-direction: column; text-decoration: none; border-radius: 10px; }
+
+.thumb {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: 10px;
+    background: var(--surface);
+}
+
+.thumb img { display: block; width: 100%; height: 100%; object-fit: cover; transition: scale 0.2s; }
+.card:hover img { scale: 1.03; }
+
+.tags { position: absolute; top: 8px; left: 8px; right: 8px; display: flex; gap: 4px; }
+
+.tag, .duration {
+    flex: none;
+    padding: 2px 8px;
+    border-radius: 5px;
+    background: rgb(27 36 41 / 0.84);
+    font-size: 13px;
+    line-height: 20px;
+}
+
+.tag-source { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tag.official { background: var(--brand); color: var(--on-light); font-weight: 600; }
+.tag.woni { background: var(--woni); color: var(--on-light); font-weight: 600; }
+.duration { position: absolute; right: 8px; bottom: 8px; font-variant-numeric: tabular-nums; }
+
+.title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    margin-top: 10px;
+    font-weight: 600;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.card time { margin-top: 4px; color: var(--muted); font-size: 14px; }
+
+.more { display: block; margin: 24px auto 0; padding: 0 24px; }
+.empty { padding: 32px 0; color: var(--muted); }
+.notice { padding: 20vh var(--gutter); text-align: center; }
+.notice button { margin-top: 16px; }
+
+footer { padding: 24px var(--gutter) 40px; color: var(--muted); font-size: 14px; }
+
+.boot { padding-top: 34vh; text-align: center; font: 700 34px/1 Almendra, Georgia, serif; }
+
+.boot-bar {
+    width: 160px;
+    height: 4px;
+    margin: 16px auto;
+    border-radius: 2px;
+    background: linear-gradient(var(--brand), var(--brand)) no-repeat 0 / var(--blazor-load-percentage, 0%) var(--surface);
+}
+
+#blazor-error-ui {
+    display: none;
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 2;
+    padding: 14px var(--gutter);
+    background: #7c2f3a;
+}
+
+@media (max-width: 640px) {
+    .banner { height: 38vw; }
+    .banner .logo { top: 3vw; bottom: auto; width: 22vw; }
+    .top h1 { font-size: 28px; }
+    .chips {
+        flex-wrap: nowrap;
+        margin-inline: calc(var(--gutter) * -1);
+        padding: 2px var(--gutter);
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .selects { width: 100%; }
+    .chips { width: calc(100% + var(--gutter) * 2); }
+    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px; }
+    .tags { top: 6px; left: 6px; right: 6px; }
+    .tag, .duration { padding: 1px 6px; font-size: 12px; line-height: 18px; }
+    .title { font-size: 15px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .thumb img { transition: none; }
+    .card:hover img { scale: none; }
+}

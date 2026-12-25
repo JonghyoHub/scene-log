@@ -1,0 +1,22 @@
+{
+  // 올라온 영상을 모두 가져오는 채널
+  "channels": [
+    { "name": "RESCENE", "id": "UCtKtCiaWRz-d3EZn2xd1mdA", "source": "official" },
+    { "name": "안녕하세요원이입니다잘부탁드립니다", "id": "UCWpY0eSJtyO-qNAPbKFRSSg", "source": "woni" }
+  ],
+
+  // source가 있으면 목록의 영상을 추가하고, 없으면 카테고리 지정에만 쓴다
+  "playlists": [
+    { "name": "STAGE", "id": "PL7zZDePsdYwMGv_Cqnh3QBEm9yp7HLMT8", "category": "musicShow", "source": "musicShow" },
+    { "name": "RESCENE Archive", "id": "PL7zZDePsdYwPNu51o8b9MKQ_eGk520SFt", "category": "variety", "source": "variety" },
+    { "name": "BASE NOTES", "id": "PL7zZDePsdYwMk_yuItBrmWkYuBQhICjbL", "category": "behind" },
+    { "name": "Re:Creation", "id": "PL7zZDePsdYwOwUlOC4ZhvqmvOmR3U0jQp", "category": "variety" },
+    { "name": "Re-log", "id": "PL7zZDePsdYwM8mxk2Wg0UciCR2l-qBiXS", "category": "vlog" }
+  ],
+
+  // 자동으로 찾지 못한 영상. 예: { "id": "영상 ID", "source": "variety" }
+  "extraVideos": [],
+
+  // 영상별 직접 지정. 예: "영상 ID": { "categories": ["dance"], "type": "short" }
+  "overrides": {}
+}

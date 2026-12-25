@@ -1,0 +1,49 @@
+using System.Text.Json;
+using Microsoft.Extensions.Configuration;
+using SceneLog.Collector;
+using SceneLog.Core;
+
+// 사용법: SceneLog.Collector [설정 파일] [출력 파일]
+var configPath = args.ElementAtOrDefault(0) ?? "config/collector.json";
+var outputPath = args.ElementAtOrDefault(1) ?? "src/SceneLog.Web/wwwroot/data/videos.json";
+
+// 로컬은 user-secrets, GitHub Actions는 환경 변수 YouTube__ApiKey를 쓴다.
+var apiKey = new ConfigurationBuilder()
+    .AddUserSecrets<Program>(optional: true)
+    .AddEnvironmentVariables()
+    .Build()["YouTube:ApiKey"];
+if (string.IsNullOrWhiteSpace(apiKey))
+{
+    Console.Error.WriteLine("YouTube:ApiKey가 없습니다. user-secrets나 환경 변수 YouTube__ApiKey에 넣어 주세요.");
+    return 1;
+}
+
+try
+{
+    using var http = new HttpClient();
+    var youTube = new YouTubeClient(http, apiKey);
+    var catalog = await new VideoCollector(youTube, CollectorConfig.Load(configPath), TimeProvider.System).CollectAsync();
+
+    // 쓰다가 멈춰도 기존 파일이 깨지지 않도록 임시 파일에 쓴 뒤 바꾼다.
+    Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(outputPath))!);
+    var temporaryPath = outputPath + ".tmp";
+    await using (var stream = File.Create(temporaryPath))
+    {
+        await JsonSerializer.SerializeAsync(stream, catalog, CatalogJsonContext.Default.VideoCatalog);
+    }
+    File.Move(temporaryPath, outputPath, overwrite: true);
+
+    Console.WriteLine($"영상 {catalog.Videos.Count}개, API 호출 {youTube.CallCount}회 -> {outputPath}");
+    PrintCounts("유형", catalog.Videos.GroupBy(v => v.Type));
+    PrintCounts("출처", catalog.Videos.GroupBy(v => v.Source));
+    PrintCounts("카테고리", catalog.Videos.SelectMany(v => v.Categories).GroupBy(c => c));
+    return 0;
+}
+catch (Exception e) when (e is HttpRequestException or InvalidOperationException or IOException or JsonException)
+{
+    Console.Error.WriteLine($"수집 실패: {e.Message}");
+    return 1;
+}
+
+static void PrintCounts<TKey, TItem>(string label, IEnumerable<IGrouping<TKey, TItem>> groups) =>
+    Console.WriteLine($"{label}: {string.Join(", ", groups.OrderBy(g => g.Key).Select(g => $"{g.Key} {g.Count()}"))}");
