@@ -179,7 +179,8 @@ main { padding: 8px var(--gutter) 48px; }
 .count { color: var(--muted); font-size: 0.875em; font-weight: 400; font-variant-numeric: tabular-nums; }
 .chips [aria-pressed=true] .count { color: inherit; }
 
-.selects { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+/* 카테고리 옆의 좁은 틈에 끼지 않도록 늘 한 줄을 차지한다. */
+.selects { display: flex; flex: none; width: 100%; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
 .folded { display: contents; }
 .only-narrow { display: none; }
 .selects .collected { margin-left: auto; }
@@ -666,7 +667,7 @@ footer { padding: 24px var(--gutter) 40px; color: var(--muted); font-size: 14px;
     .top:has(.name) { gap: 14px; }
 
     /* 자주 쓰는 버튼만 두고 나머지는 "조건"을 눌러 펼친다. */
-    .selects { flex: none; width: 100%; gap: 10px; }
+    .selects { gap: 10px; }
     .only-narrow { display: inline-flex; }
     .folded { display: none; }
     .open .folded { display: flex; flex-wrap: wrap; order: 1; align-items: center; gap: 10px 16px; width: 100%; }
