@@ -20,9 +20,12 @@ public static partial class CategoryClassifier
         var categories = new SortedSet<VideoCategory>(playlistCategories);
 
         if (MusicVideo().IsMatch(title) && !NotMusicVideo().IsMatch(title)) categories.Add(VideoCategory.MusicVideo);
-        if (Fancam().IsMatch(title)) categories.Add(VideoCategory.Fancam);
-        if (Dance().IsMatch(title)) categories.Add(VideoCategory.Dance);
-        if (Behind().IsMatch(title)) categories.Add(VideoCategory.Behind);
+        var isFancam = Fancam().IsMatch(title);
+        var isBehind = Behind().IsMatch(title);
+        if (isFancam) categories.Add(VideoCategory.Fancam);
+        if (isBehind) categories.Add(VideoCategory.Behind);
+        // 안무 직캠과 안무 연습 비하인드는 안무에 넣지 않는다.
+        if (Dance().IsMatch(title) && !isFancam && !isBehind) categories.Add(VideoCategory.Dance);
         if (Ad().IsMatch(title)) categories.Add(VideoCategory.Ad);
         if (Vlog().IsMatch(title)) categories.Add(VideoCategory.Vlog);
         if (Showcase().IsMatch(title)) categories.Add(VideoCategory.Showcase);

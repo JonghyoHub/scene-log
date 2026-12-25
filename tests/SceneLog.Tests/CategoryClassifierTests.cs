@@ -14,6 +14,8 @@ public class CategoryClassifierTests
     [InlineData("RESCENE (리센느) 'Glow Up' Album Unboxing", VideoCategory.Variety)]
     [InlineData("[Special Clip] RESCENE (리센느) 2026 추석 인사 영상", VideoCategory.Other)]
     [InlineData("RESCENE (리센느) 2026 KGMA Behind", VideoCategory.Behind)]
+    [InlineData("다들 많이 기다렸지?💃ㅣRESCENE (리센느) 'Runaway' Dance Practice Behind", VideoCategory.Behind)]
+    [InlineData("[K-Choreo 8K] 리센느 직캠 'With' (RESCENE Choreography) @MusicBank 261106", VideoCategory.Fancam)]
     [InlineData("리마인 우리 안아🫂ㅣRESCENE (리센느) 'With' MV Behind", VideoCategory.Behind)]
     [InlineData("[안방1열 직캠4K] 리센느 원이 'With' (RESCENE WONI FanCam)", VideoCategory.Fancam)]
     [InlineData("[#음중풀캠8K] RESCENE (리센느) – With FullCam", VideoCategory.Fancam)]
