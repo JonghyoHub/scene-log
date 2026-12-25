@@ -24,6 +24,9 @@ public enum VideoCategory
     /// <summary>공식 채널의 라이브. 다른 채널의 라이브는 넣지 않는다.</summary>
     Live,
     MusicVideo,
+
+    /// <summary>공식 채널과 원이 채널의 커버, 라이브 클립, 수록곡, 플레이리스트.</summary>
+    Song,
     MusicShow,
     Fancam,
     Dance,
@@ -32,6 +35,7 @@ public enum VideoCategory
 
     /// <summary>예능 시리즈 "나의연수아저씨".</summary>
     NaYeonSu,
+    Ad,
     Vlog,
     Showcase,
     Other,
@@ -61,5 +65,8 @@ public sealed record VideoCatalog
 
     /// <summary>공식 채널의 타이틀 이미지. 뒤에 =w1024 같은 크기 지정을 붙여 쓴다.</summary>
     public string? BannerUrl { get; init; }
+
+    /// <summary>외부 채널 안을 마지막으로 검색한 시각. 다음 수집이 읽어 하루 한 번만 검색한다.</summary>
+    public DateTimeOffset? SearchedAt { get; init; }
     public required IReadOnlyList<Video> Videos { get; init; }
 }

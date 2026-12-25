@@ -151,6 +151,125 @@ public class VideoCollectorTests
         Assert.Equal(expected, (await CollectAsync()).Single(v => v.Id == "c").Type);
     }
 
+    private static readonly WatchConfig Watch =
+        new(new Uri("https://example.com/videos.json"), ["리센느", "RESCENE"], [new("방송", "UCchannel")], ["excluded"]);
+
+    private CollectorConfig WatchingConfig => _config with { Watch = Watch };
+
+    private void AddFound(string id, string title)
+    {
+        _youTube.Add(id, day: 4);
+        _youTube.Videos[id] = _youTube.Videos[id] with { Title = title };
+    }
+
+    private static VideoCatalog Published(TimeSpan searchedAgo, params FoundVideo[] videos) => new()
+    {
+        GeneratedAt = DateTimeOffset.UtcNow,
+        SearchedAt = DateTimeOffset.UtcNow - searchedAgo,
+        Videos =
+        [
+            .. videos.Select(v => new Video
+            {
+                Id = v.Id, Title = v.Title, ChannelId = "UCchannel", ChannelTitle = "방송",
+                PublishedAt = DateTimeOffset.UtcNow, DurationSeconds = 60, Type = VideoType.Video,
+                Source = VideoSource.Variety, Categories = [VideoCategory.Variety], Embeddable = true,
+            }),
+        ],
+    };
+
+    [Fact]
+    public async Task 외부_채널에서는_제목에_이름이_있는_영상만_넣는다()
+    {
+        AddFound("stage", "RESCENE高 무대 | SBS 261115 방송");
+        AddFound("talk", "리센느의 하루");
+        AddFound("other", "다른 가수의 무대");
+        AddFound("word", "RESCENED");
+        AddFound("excluded", "리센느 제외");
+        _youTube.Uploads["UCchannel"] = ["stage", "talk", "other", "word", "excluded"];
+
+        var videos = await CollectAsync(WatchingConfig);
+
+        Assert.Equal(["stage", "talk"], videos.Select(v => v.Id).Except(["a", "b", "c"]).Order());
+        Assert.Equal((VideoSource.MusicShow, VideoCategory.MusicShow), SourceAndCategory(videos, "stage"));
+        Assert.Equal((VideoSource.Variety, VideoCategory.Variety), SourceAndCategory(videos, "talk"));
+
+        static (VideoSource, VideoCategory) SourceAndCategory(IReadOnlyList<Video> videos, string id)
+        {
+            var video = videos.Single(v => v.Id == id);
+            return (video.Source, Assert.Single(video.Categories));
+        }
+    }
+
+    [Fact]
+    public async Task 광고주_채널의_영상은_예능_대신_광고에_넣는다()
+    {
+        _youTube.Uploads["UCchannel"] = ["found"];
+        AddFound("found", "리센느 비하인드");
+        AddFound("listed", "새 모델");
+        var config = _config with
+        {
+            Playlists = [.. _config.Playlists, new PlaylistConfig("Archive", "PLarchive", VideoCategory.Variety, VideoSource.Variety)],
+            Watch = Watch with { Channels = [new("광고주", "UCchannel", VideoCategory.Ad)] },
+        };
+        _youTube.Playlists["PLarchive"] = ["listed"];
+
+        var videos = await CollectAsync(config);
+
+        Assert.Equal([VideoCategory.Behind, VideoCategory.Ad], videos.Single(v => v.Id == "found").Categories);
+        Assert.Equal([VideoCategory.Ad], videos.Single(v => v.Id == "listed").Categories);
+    }
+
+    [Fact]
+    public async Task 최근_영상에서_밀려나도_배포된_목록에서_이어받는다()
+    {
+        AddFound("old", "리센느 예전 영상");
+        var published = Published(TimeSpan.FromHours(1), new FoundVideo("old", "리센느 예전 영상"));
+
+        var catalog = await new VideoCollector(_youTube, WatchingConfig, TimeProvider.System, published).CollectAsync();
+
+        Assert.Contains(catalog.Videos, v => v.Id == "old");
+        Assert.Equal(published.SearchedAt, catalog.SearchedAt);
+        Assert.Equal(0, _youTube.SearchCount);
+    }
+
+    [Fact]
+    public async Task 마지막_검색이_하루_전이면_다시_검색한다()
+    {
+        AddFound("hidden", "리센느 숨은 영상");
+        _youTube.SearchResults["UCchannel"] = ["hidden"];
+        var published = Published(TimeSpan.FromHours(24));
+
+        var catalog = await new VideoCollector(_youTube, WatchingConfig, TimeProvider.System, published).CollectAsync();
+
+        Assert.Contains(catalog.Videos, v => v.Id == "hidden");
+        Assert.True(catalog.SearchedAt > published.SearchedAt);
+    }
+
+    [Fact]
+    public async Task 검색이_실패하면_경고만_남기고_다음에_다시_검색한다()
+    {
+        _youTube.SearchFails = true;
+        var published = Published(TimeSpan.FromHours(24));
+        var collector = new VideoCollector(_youTube, WatchingConfig, TimeProvider.System, published);
+
+        var catalog = await collector.CollectAsync();
+
+        Assert.Equal(3, catalog.Videos.Count);
+        Assert.Equal(published.SearchedAt, catalog.SearchedAt);
+        Assert.Contains(collector.Warnings, w => w.Contains("검색"));
+    }
+
+    [Theory]
+    [InlineData("RESCENE (리센느) ‘Runaway’ | Simply K-Pop EP.04 260501", VideoSource.MusicShow)]
+    [InlineData("[#2026MAMA] RESCENE (리센느) - With (MAMA Ver.)", VideoSource.MusicShow)]
+    [InlineData("[#AAA2026] RESCENE (리센느) – ‘LOVE ATTACK’", VideoSource.MusicShow)]
+    [InlineData("[#AAA2026] 리센느(RESCENE), '쪽지 하나에 꺄르르'", VideoSource.Variety)]
+    [InlineData("리센느, \"뮤직뱅크 글로벌 페스티벌 출국\" [공항]", VideoSource.Variety)]
+    [InlineData("#인기가요끝나면매점가요2 EP.14 #RESCENE", VideoSource.Variety)]
+    [InlineData("[릴레이댄스] 리센느(RESCENE) - Runaway (4K)", VideoSource.Variety)]
+    public void 외부_영상의_출처를_제목으로_정한다(string title, VideoSource expected) =>
+        Assert.Equal(expected, ExternalSourceClassifier.Classify(title));
+
     [Fact]
     public void 저장소의_설정_파일을_읽을_수_있다()
     {
@@ -160,6 +279,7 @@ public class VideoCollectorTests
         var config = CollectorConfig.Load(Path.Combine(root.FullName, "config", "collector.json"));
 
         Assert.Contains(config.Channels, c => c.Source == VideoSource.Official);
+        Assert.All(config.Watch!.Channels, c => Assert.Matches("^UC.{22}$", c.Id));
     }
 
     private async Task<IReadOnlyList<Video>> CollectAsync(CollectorConfig? config = null) =>
@@ -169,6 +289,26 @@ public class VideoCollectorTests
     {
         public Dictionary<string, IReadOnlyList<string>> Playlists { get; } = [];
         public Dictionary<string, VideoDetails> Videos { get; } = [];
+
+        public Dictionary<string, IReadOnlyList<string>> Uploads { get; } = [];
+        public Dictionary<string, IReadOnlyList<string>> SearchResults { get; } = [];
+        public bool SearchFails { get; set; }
+        public int SearchCount { get; private set; }
+
+        public Task<IReadOnlyList<FoundVideo>?> GetRecentUploadsAsync(string channelId, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<FoundVideo>?>(Find(Uploads, channelId));
+
+        public Task<IReadOnlyList<FoundVideo>> SearchChannelAsync(
+            string channelId, string query, SearchOrder order, CancellationToken cancellationToken)
+        {
+            SearchCount++;
+            return SearchFails
+                ? throw new HttpRequestException("한도 초과")
+                : Task.FromResult(Find(SearchResults, channelId));
+        }
+
+        private IReadOnlyList<FoundVideo> Find(Dictionary<string, IReadOnlyList<string>> source, string channelId) =>
+            [.. source.GetValueOrDefault(channelId, []).Select(id => new FoundVideo(id, Videos[id].Title))];
 
         public void Add(string id, int day) => Videos[id] = Details(id, day);
 

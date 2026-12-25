@@ -22,7 +22,19 @@ try
 {
     using var http = new HttpClient();
     var youTube = new YouTubeClient(http, apiKey);
-    var catalog = await new VideoCollector(youTube, CollectorConfig.Load(configPath), TimeProvider.System).CollectAsync();
+    var config = CollectorConfig.Load(configPath);
+
+    VideoCatalog? published = null;
+    if (config.Watch is { } watch)
+    {
+        // API 키 헤더가 다른 서버로 가지 않도록 따로 만든다.
+        using var publishedHttp = new HttpClient();
+        published = await PublishedCatalog.LoadAsync(publishedHttp, watch.PublishedUrl);
+    }
+
+    var collector = new VideoCollector(youTube, config, TimeProvider.System, published);
+    var catalog = await collector.CollectAsync();
+    foreach (var warning in collector.Warnings) Console.WriteLine($"::warning::{warning}");
 
     // 쓰다가 멈춰도 기존 파일이 깨지지 않도록 임시 파일에 쓴 뒤 바꾼다.
     Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(outputPath))!);
@@ -33,7 +45,7 @@ try
     }
     File.Move(temporaryPath, outputPath, overwrite: true);
 
-    Console.WriteLine($"영상 {catalog.Videos.Count}개, API 호출 {youTube.CallCount}회 -> {outputPath}");
+    Console.WriteLine($"영상 {catalog.Videos.Count}개, API 호출 {youTube.CallCount}회(검색 {youTube.SearchCount}회) -> {outputPath}");
     PrintCounts("유형", catalog.Videos.GroupBy(v => v.Type));
     PrintCounts("출처", catalog.Videos.GroupBy(v => v.Source));
     PrintCounts("카테고리", catalog.Videos.SelectMany(v => v.Categories).GroupBy(c => c));

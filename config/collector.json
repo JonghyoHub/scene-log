@@ -30,9 +30,97 @@
     }
   ],
 
+  // 제목에 keywords가 있는 영상만 찾아 넣는 외부 채널.
+  // 채널마다 하루 한 번 검색하고, 유튜브의 검색 한도는 하루 100번이다
+  "watch": {
+    "publishedUrl": "https://jonghyohub.github.io/scene-log/data/videos.json",
+    "keywords": ["리센느", "RESCENE"],
+    "channels": [
+      { "name": "ALL THE K-POP", "id": "UCPde4guD9yFBRzkxk2PatoA" },
+      { "name": "KBS Kpop", "id": "UCeLPm9yH_a_QH8n6445G-Ow" },
+      { "name": "SBSKPOP X INKIGAYO", "id": "UCS_hnpJLQTvBkqALgapi_4g" },
+      { "name": "M2", "id": "UCTQVIXvcHrR9jYoJ6qaBAow" },
+      { "name": "MBCkpop", "id": "UCe52oeb7Xv_KaJsEzcKXJJg" },
+      { "name": "SBSKPOP ZOOM", "id": "UCM3jwNRfl5-W8VzgT6DsaEQ" },
+      { "name": "Mnet K-POP", "id": "UCbD8EppRX3ZwJSou-TVo90A" },
+      { "name": "THE K-POP", "id": "UCoRXPcv8XK5fAplLbk9PTww" },
+      { "name": "ARIRANG K-POP", "id": "UC_6zPf4uuteHFFctnQtEaXQ" },
+      { "name": "Koreanet", "id": "UC6oRqb8L9Cv8yOu8hm4E__g" },
+      { "name": "KBS WORLD TV", "id": "UC5BMQOsAB8hKUyHu9KI6yig" },
+      { "name": "KCON official", "id": "UC2aul0Y3jUJ9sMzOhWPT9AA" },
+      { "name": "스타뉴스 STARNEWS", "id": "UCtmqiS_54E4CgpEt9pNX9Rw" },
+      { "name": "멜론 Melon", "id": "UCpBlDSUyOpP1WqWVJxZpGLg" },
+      { "name": "it's Live", "id": "UCB9e3pof1o83aa0kkaoeJGA" },
+      { "name": "SoundBOMB360", "id": "UCqA_dJ57_-u-3qWkcn4A2qA" },
+      { "name": "STUDIO CHOOM", "id": "UCEIi7zFR_wE23jFncVtd6-A" },
+      { "name": "Mnet Plus", "id": "UC1HWc_zvrY3WQdOAPiAMsFA" },
+      { "name": "1theK Originals", "id": "UCqq-ovGE01ErlXakPihhKDA" },
+      { "name": "딩고 뮤직", "id": "UCtCiO5t2voB14CmZKTkIzPQ" },
+      { "name": "MBCentertainment", "id": "UCiBr0bK06imaMbLc8sAEz0A" },
+      { "name": "엠뚜루마뚜루", "id": "UCiwQRG2sCcfjKkgxMEdJGPg" },
+      { "name": "디스패치", "id": "UC1reoal0esOCQkomB97e9wQ" },
+      { "name": "스탐", "id": "UCArK9MK34LsQzPJrl5TZmYA" },
+      { "name": "샤랄라 스튜디오", "id": "UC9KedF_DfcnG2J_vqLJ08Vg" },
+      { "name": "스튜디오클릭", "id": "UCeeruaMbqh1-tI3SsprM8Ew" },
+      { "name": "STAGE WE MAKE", "id": "UC3fhzi6vz_sgu5E1RlO6pqg" },
+      { "name": "블립", "id": "UCanHWDCsEA_MV8ME-ON3UEg" },
+      { "name": "스튜디오 드리밍", "id": "UC2kPiS-BcDwSei14ORViq5A" },
+      { "name": "케미스토리", "id": "UCmAT4yoJ1kz1uBrWZ06jEFA" },
+      { "name": "MUPLY 뮤플리", "id": "UC9LcN9O8amxNcfu0fwGqwgQ" },
+      { "name": "Arirang Radio", "id": "UCUSSnoEQ8DSRK-gnWS0vfyA" },
+      { "name": "Mhz 므흐즈", "id": "UCKNZsAeQXpvI-Mpoc0ZKhsA" },
+      { "name": "Spotify Korea", "id": "UCnvajgaZO1bjqLpQ6l77lcg" },
+      { "name": "벨리곰", "id": "UCN9NpIA1d-wB1MsQQfkQnig" },
+      { "name": "MUSINSA TV", "id": "UCtfyAiqf095_0_ux8ruwGfA" },
+
+      // 광고주
+      { "name": "도미노피자", "id": "UCrDYPLah4QRsqEZVvWQ6t7g", "category": "ad" },
+      { "name": "할리스", "id": "UCxjTwB88hjSxPYEI3uz9O3w", "category": "ad" },
+      { "name": "카카오", "id": "UCBjvBJgIp3NGkrTBEfWBUVw", "category": "ad" },
+      { "name": "Disney Korea", "id": "UCbv7Dcn5iNrAyd3GwgVHkIQ", "category": "ad" },
+      { "name": "엘리트 학생복", "id": "UCJmgQSRiQlRt9ajUeQJUiTQ", "category": "ad" },
+      { "name": "EA SPORTS FC 모바일", "id": "UCrXfM4HsibSucC_NlIY7v0Q", "category": "ad" },
+      { "name": "카사베르디", "id": "UCkrSxWQdxYq_42N43pnz-yA", "category": "ad" },
+      { "name": "아트박스", "id": "UC-3Ys0zhdyTe1x6wLiokAMg", "category": "ad" },
+      { "name": "삼성전자", "id": "UCYSjF7_K6jBVzYVuqrE0uZA", "category": "ad" },
+      { "name": "우리은행", "id": "UCcQ9V6nEYVMSRWWOrvHQqLg", "category": "ad" },
+      { "name": "iM뱅크", "id": "UCWWPqX_dnhmCcVIMfZanKzw", "category": "ad" },
+      { "name": "메가스터디", "id": "UCma37fJBlF718VRgGlx4yGA", "category": "ad" },
+      { "name": "MLBKOREA", "id": "UCkMUESbx7nrKcLJAbRYb4Pg", "category": "ad" },
+      { "name": "CU", "id": "UCsM07dUwo0WOWhFbVsG8K6A", "category": "ad" },
+      { "name": "CJ", "id": "UCBWCUsO-GkgYXeGmCbwSDZw", "category": "ad" },
+      { "name": "한스킨", "id": "UCBGnz40E_1ssgDU_6oD45-A", "category": "ad" },
+      { "name": "바이오던스", "id": "UCllh95XDgsK9vnhkclEiBFA", "category": "ad" },
+      { "name": "동아오츠카", "id": "UCseJ2-h0ulRpwJsit2awJ2A", "category": "ad" }
+    ],
+    // 이름은 있지만 넣지 않을 영상의 ID
+    "excludedIds": []
+  },
+
   // 자동으로 찾지 못한 영상. 예: { "id": "영상 ID", "source": "variety" }
   "extraVideos": [],
 
   // 영상별 직접 지정. 예: "영상 ID": { "categories": ["dance"], "type": "short" }
-  "overrides": {}
+  "overrides": {
+    "-to357USloc": { "categories": ["song"] }, // With 음원
+    "C3rVwz4OD9I": { "categories": ["song"] }, // Dragon 음원
+    "gfEWFQP4nLU": { "categories": ["song"] }, // MEME 음원
+    "jCUVvU05r1k": { "categories": ["song"] }, // 백화요란 음원
+    "XOEZAjPh4Nw": { "categories": ["song"] }, // Finest Thing 음원
+    "BV4CrS9QdwU": { "categories": ["song"] }, // 'Deja Vu' mini desk ver.
+    "qZlu2j2SiBA": { "categories": ["musicVideo"] }, // 'Pretty Girl' Special Video
+    "v5we0mJpoDM": { "categories": ["musicVideo"] }, // 'Mood': The film
+    "b1EJ3YqTAwk": { "categories": ["behind"] }, // THE SCENT EP.4
+    "b-x8O2jyDkk": { "categories": ["behind"] }, // THE SCENT EP.3
+    "80GGat88Xzs": { "categories": ["behind"] }, // THE SCENT EP.2
+    "yzbCEI4ua8o": { "categories": ["behind"] }, // THE SCENT EP.1
+    "26WwZmXYEuo": { "categories": ["variety"] }, // 몰래 온 손님
+    "zDTijSf4UHo": { "categories": ["variety"] }, // 케봉박두 EP.2
+    "IeVLW300i3w": { "categories": ["dance"] }, // 2025년 10월 30일
+    "nO9U9dx1ILY": { "categories": ["other"] }, // lip bomb 예고
+    "hwuuVgI3iuo": { "categories": ["other"] }, // Can't stop 1시간 반복
+    "g9wp5ONbrH8": { "categories": ["other"] }, // Dearest 예고
+    "ni0lb6YYPwQ": { "categories": ["other"] }, // SCENT Room
+    "KrGrd8m2cew": { "categories": ["other"] } // 로고 모션
+  }
 }

@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.RegularExpressions;
 
 namespace SceneLog.Core;
@@ -14,12 +15,15 @@ public static partial class CategoryClassifier
         VideoSource source,
         IEnumerable<VideoCategory> playlistCategories)
     {
+        // 𝗣𝗟𝗔𝗬𝗟𝗜𝗦𝗧처럼 꾸민 글자를 보통 글자로 바꿔야 규칙에 걸린다.
+        title = title.Normalize(NormalizationForm.FormKC);
         var categories = new SortedSet<VideoCategory>(playlistCategories);
 
         if (MusicVideo().IsMatch(title) && !NotMusicVideo().IsMatch(title)) categories.Add(VideoCategory.MusicVideo);
         if (Fancam().IsMatch(title)) categories.Add(VideoCategory.Fancam);
         if (Dance().IsMatch(title)) categories.Add(VideoCategory.Dance);
         if (Behind().IsMatch(title)) categories.Add(VideoCategory.Behind);
+        if (Ad().IsMatch(title)) categories.Add(VideoCategory.Ad);
         if (Vlog().IsMatch(title)) categories.Add(VideoCategory.Vlog);
         if (Showcase().IsMatch(title)) categories.Add(VideoCategory.Showcase);
 
@@ -37,8 +41,11 @@ public static partial class CategoryClassifier
         VideoSource.MusicShow => VideoCategory.MusicShow,
         VideoSource.Variety => VideoCategory.Variety,
         _ when IsOfficialLive(type, source) => null,
+        _ when Song().IsMatch(title) => VideoCategory.Song,
+        _ when OwnVariety().IsMatch(title) => VideoCategory.Variety,
         // 쇼츠와 라이브는 수가 많아 미분류에 넣으면 확인할 동영상이 묻힌다.
         _ when type != VideoType.Video || Other().IsMatch(title) => VideoCategory.Other,
+        VideoSource.Woni => VideoCategory.Variety,
         _ => VideoCategory.Uncategorized,
     };
 
@@ -48,17 +55,29 @@ public static partial class CategoryClassifier
     [GeneratedRegex("teaser|티저|reaction|리액션|behind|비하인드", RegexOptions.IgnoreCase)]
     private static partial Regex NotMusicVideo();
 
-    [GeneratedRegex("teaser|티저|reaction|리액션|fanchant|응원법", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(
+        @"\bcover\b|커버|(album|special|band)\s?live|acoustic|acapella|live\s?clip|\bplaylist\b", RegexOptions.IgnoreCase)]
+    private static partial Regex Song();
+
+    [GeneratedRegex(@"unboxing|언박싱|FAKE RE:SCENE", RegexOptions.IgnoreCase)]
+    private static partial Regex OwnVariety();
+
+    [GeneratedRegex(
+        @"teaser|티저|reaction|리액션|fanchant|응원법|trailer|highlight\s?medley|preview|introduction\s?film|special\s?clip|pop-?up",
+        RegexOptions.IgnoreCase)]
     private static partial Regex Other();
 
     [GeneratedRegex(@"직캠|fan\s?cam|full\s?cam", RegexOptions.IgnoreCase)]
     private static partial Regex Fancam();
 
-    [GeneratedRegex(@"dance\s?practice|performance", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"dance\s?practice|performance|choreography", RegexOptions.IgnoreCase)]
     private static partial Regex Dance();
 
     [GeneratedRegex("behind|비하인드", RegexOptions.IgnoreCase)]
     private static partial Regex Behind();
+
+    [GeneratedRegex("광고|TVCF", RegexOptions.IgnoreCase)]
+    private static partial Regex Ad();
 
     [GeneratedRegex("vlog|브이로그", RegexOptions.IgnoreCase)]
     private static partial Regex Vlog();

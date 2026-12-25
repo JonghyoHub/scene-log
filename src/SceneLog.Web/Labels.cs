@@ -26,12 +26,14 @@ public static class Labels
     public static string For(VideoCategory category) => category switch
     {
         VideoCategory.MusicVideo => "뮤직비디오",
+        VideoCategory.Song => "노래",
         VideoCategory.MusicShow => "음악방송",
         VideoCategory.Fancam => "직캠",
         VideoCategory.Dance => "안무",
         VideoCategory.Behind => "비하인드",
         VideoCategory.Variety => "예능",
         VideoCategory.NaYeonSu => "나연수",
+        VideoCategory.Ad => "광고",
         VideoCategory.Vlog => "브이로그",
         VideoCategory.Showcase => "쇼케이스·공연",
         VideoCategory.Live => "라이브",

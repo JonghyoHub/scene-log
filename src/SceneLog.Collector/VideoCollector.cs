@@ -1,9 +1,20 @@
+using System.Text.RegularExpressions;
 using SceneLog.Core;
 
 namespace SceneLog.Collector;
 
-public sealed class VideoCollector(IYouTubeClient youTube, CollectorConfig config, TimeProvider time)
+/// <param name="published">이미 배포된 목록. 외부 채널에서 앞서 찾은 영상과 마지막 검색 시각을 이어받는다.</param>
+public sealed class VideoCollector(
+    IYouTubeClient youTube, CollectorConfig config, TimeProvider time, VideoCatalog? published = null)
 {
+    // 예약 실행이 조금씩 늦거나 빨라도 하루에 한 번은 검색하도록 24시간보다 짧게 둔다.
+    private static readonly TimeSpan SearchInterval = TimeSpan.FromHours(23);
+
+    private readonly List<string> _warnings = [];
+
+    /// <summary>수집을 멈출 정도는 아닌 문제.</summary>
+    public IReadOnlyList<string> Warnings => _warnings;
+
     // 유튜브가 채널마다 자동으로 만드는 유형별 재생목록. 공식 문서에는 없는 방식이다.
     private static readonly (string Prefix, VideoType Type)[] TypedPlaylists =
     [
@@ -57,10 +68,32 @@ public sealed class VideoCollector(IYouTubeClient youTube, CollectorConfig confi
             }
         }
 
+        var searchedAt = published?.SearchedAt;
+        if (config.Watch is { } watch)
+        {
+            (var found, searchedAt) = await FindInWatchedChannelsAsync(watch, cancellationToken);
+            foreach (var video in found)
+            {
+                var source = ExternalSourceClassifier.Classify(video.Title);
+                if (!sources.TryAdd(video.Id, source)) continue;
+                AddCategory(video.Id, source == VideoSource.MusicShow ? VideoCategory.MusicShow : VideoCategory.Variety);
+            }
+        }
+
         foreach (var extra in config.ExtraVideos) sources.TryAdd(extra.Id, extra.Source);
 
         var details = await youTube.GetVideosAsync(sources.Keys, cancellationToken);
         await MarkExternalLivesAsync(details, types, cancellationToken);
+
+        var channelCategories = (config.Watch?.Channels ?? [])
+            .Where(c => c.Category is not null)
+            .ToDictionary(c => c.Id, c => c.Category!.Value);
+        foreach (var video in details)
+        {
+            if (!channelCategories.TryGetValue(video.ChannelId, out var category)) continue;
+            AddCategory(video.Id, category);
+            knownCategories[video.Id].Remove(VideoCategory.Variety);
+        }
 
         var videos = details
             .Where(d => !d.IsLiveOrUpcoming)
@@ -74,6 +107,7 @@ public sealed class VideoCollector(IYouTubeClient youTube, CollectorConfig confi
         {
             GeneratedAt = time.GetUtcNow(),
             BannerUrl = official is null ? null : await youTube.GetBannerUrlAsync(official.Id, cancellationToken),
+            SearchedAt = searchedAt,
             Videos = videos,
         };
 
@@ -82,6 +116,60 @@ public sealed class VideoCollector(IYouTubeClient youTube, CollectorConfig confi
             if (!knownCategories.TryGetValue(id, out var categories)) knownCategories[id] = categories = [];
             categories.Add(category);
         }
+    }
+
+    /// <summary>
+    /// 앞서 찾은 영상, 채널별 최근 영상, 하루 한 번의 검색 결과에서 제목에 이름이 있는 것을 모은다.
+    /// 앞서 찾은 영상은 최근 50개 밖으로 밀려나도 이어받으므로, 여기서 생긴 오류는 경고만 남기고 다음 수집에 맡긴다.
+    /// </summary>
+    private async Task<(IReadOnlyList<FoundVideo> Videos, DateTimeOffset? SearchedAt)> FindInWatchedChannelsAsync(
+        WatchConfig watch, CancellationToken cancellationToken)
+    {
+        var channelIds = watch.Channels.Select(c => c.Id).ToHashSet();
+        var found = (published?.Videos ?? [])
+            .Where(v => channelIds.Contains(v.ChannelId))
+            .Select(v => new FoundVideo(v.Id, v.Title))
+            .ToList();
+
+        foreach (var channel in watch.Channels)
+        {
+            try
+            {
+                if (await youTube.GetRecentUploadsAsync(channel.Id, cancellationToken) is { } uploads) found.AddRange(uploads);
+                else _warnings.Add($"채널을 찾지 못했습니다: {channel.Name} ({channel.Id})");
+            }
+            catch (HttpRequestException e)
+            {
+                _warnings.Add($"최근 영상을 읽지 못했습니다: {channel.Name}. {e.Message}");
+            }
+        }
+
+        var now = time.GetUtcNow();
+        var searchedAt = published?.SearchedAt;
+        if (searchedAt is null || now - searchedAt >= SearchInterval)
+        {
+            // 정렬에 따라 나오는 영상이 달라서 하루씩 번갈아 쓴다.
+            var order = now.DayOfYear % 2 == 0 ? SearchOrder.Date : SearchOrder.Relevance;
+            var query = string.Join('|', watch.Keywords);
+            try
+            {
+                foreach (var channel in watch.Channels)
+                {
+                    found.AddRange(await youTube.SearchChannelAsync(channel.Id, query, order, cancellationToken));
+                }
+                searchedAt = now;
+            }
+            catch (HttpRequestException e)
+            {
+                _warnings.Add($"채널 검색을 마치지 못했습니다. {e.Message}");
+            }
+        }
+
+        // 다른 영어 단어의 일부는 빼고, 이름 뒤에 한글이나 한자가 붙는 것은 받는다.
+        var name = new Regex(
+            $"(?<![a-z])({string.Join('|', watch.Keywords.Select(Regex.Escape))})(?![a-z])", RegexOptions.IgnoreCase);
+        var excluded = watch.ExcludedIds.ToHashSet();
+        return ([.. found.DistinctBy(v => v.Id).Where(v => name.IsMatch(v.Title) && !excluded.Contains(v.Id))], searchedAt);
     }
 
     /// <summary>

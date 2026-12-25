@@ -23,8 +23,23 @@ public sealed record VideoDetails
     public required bool Embeddable { get; init; }
 }
 
+public sealed record FoundVideo(string Id, string Title);
+
+public enum SearchOrder
+{
+    Date,
+    Relevance,
+}
+
 public interface IYouTubeClient
 {
+    /// <summary>채널에 최근 올라온 영상을 최대 50개 돌려준다. 채널이 없으면 null.</summary>
+    Task<IReadOnlyList<FoundVideo>?> GetRecentUploadsAsync(string channelId, CancellationToken cancellationToken);
+
+    /// <summary>채널 안을 검색해 최대 50개 돌려준다. 검색어와 비슷하기만 한 영상도 섞여 나온다.</summary>
+    Task<IReadOnlyList<FoundVideo>> SearchChannelAsync(
+        string channelId, string query, SearchOrder order, CancellationToken cancellationToken);
+
     /// <summary>재생목록의 영상 ID를 순서대로 돌려준다. 재생목록이 없으면 null.</summary>
     Task<IReadOnlyList<string>?> GetPlaylistVideoIdsAsync(string playlistId, CancellationToken cancellationToken);
 
@@ -53,8 +68,37 @@ public sealed class YouTubeClient : IYouTubeClient
         _http.DefaultRequestHeaders.Add("X-goog-api-key", apiKey);
     }
 
-    /// <summary>API 호출 수. 여기서 쓰는 조회는 모두 호출당 1 단위다.</summary>
+    /// <summary>API 호출 수. 모두 호출당 1 단위지만, 검색은 하루 100번 한도가 따로 있다.</summary>
     public int CallCount { get; private set; }
+
+    public int SearchCount { get; private set; }
+
+    public async Task<IReadOnlyList<FoundVideo>?> GetRecentUploadsAsync(
+        string channelId, CancellationToken cancellationToken)
+    {
+        var url = $"playlistItems?part=snippet&maxResults={PageSize}&playlistId=UU{Uri.EscapeDataString(channelId[2..])}";
+        if (await GetAsync(url, notFoundReason: "playlistNotFound", cancellationToken) is not { } page) return null;
+
+        return [.. page.GetProperty("items").EnumerateArray()
+            .Select(item => item.GetProperty("snippet"))
+            .Select(s => new FoundVideo(
+                s.GetProperty("resourceId").GetProperty("videoId").GetString()!, s.GetProperty("title").GetString()!))];
+    }
+
+    public async Task<IReadOnlyList<FoundVideo>> SearchChannelAsync(
+        string channelId, string query, SearchOrder order, CancellationToken cancellationToken)
+    {
+        SearchCount++;
+        var url = $"search?part=snippet&type=video&maxResults={PageSize}&channelId={Uri.EscapeDataString(channelId)}"
+            + $"&q={Uri.EscapeDataString(query)}&order={(order == SearchOrder.Date ? "date" : "relevance")}";
+        var page = await GetAsync(url, notFoundReason: null, cancellationToken);
+
+        // 검색 결과의 제목만 &amp;처럼 바뀐 채로 온다.
+        return [.. page!.Value.GetProperty("items").EnumerateArray()
+            .Select(item => new FoundVideo(
+                item.GetProperty("id").GetProperty("videoId").GetString()!,
+                WebUtility.HtmlDecode(item.GetProperty("snippet").GetProperty("title").GetString()!)))];
+    }
 
     public async Task<IReadOnlyList<string>?> GetPlaylistVideoIdsAsync(
         string playlistId, CancellationToken cancellationToken)
