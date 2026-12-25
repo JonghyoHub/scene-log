@@ -3,6 +3,7 @@
 @inject CatalogService Catalogs
 @inject WatchStore Watches
 @inject FavoriteStore Favorites
+@inject HiddenStore Hidden
 @inject SettingsStore Settings
 @inject BingeHistory History
 @inject TimeProvider Time
@@ -145,8 +146,13 @@ else
                     <button type="button" class="button" @onclick="@(() => Watches.MarkUnwatched(_video.Id))">미시청으로 표시</button>
                 }
                 <button type="button" class="button" @onclick="ShareAsync">공유</button>
+                <button type="button" class="button" @onclick="@(() => Hidden.Toggle(_video.Id))">@(IsHidden ? "숨김 해제" : "숨기기")</button>
                 <a class="button" href="@YouTubeUrl" target="_blank" rel="noopener">유튜브에서 보기</a>
             </div>
+            @if (IsHidden)
+            {
+                <p class="hidden-note" role="status">숨긴 영상이에요. 목록과 몰아보기에 나오지 않아요.</p>
+            }
             <p class="share-result" role="status">@_shareMessage</p>
         </div>
     </main>
@@ -192,6 +198,7 @@ else
     private string YouTubeUrl => $"https://www.youtube.com/watch?v={Id}";
     private bool IsShort => _video is { Type: VideoType.Short };
     private bool IsLooping => IsShort && _binge is null && Settings.LoopShorts;
+    private bool IsHidden => Hidden.Ids.Contains(Id);
     private WatchStatus Status => Watches.GetStatus(Id);
 
     protected override Task OnParametersSetAsync() => _video?.Id == Id ? Task.CompletedTask : LoadAsync();
@@ -208,6 +215,7 @@ else
 
         Watches.Reload();
         Favorites.Reload();
+        Hidden.Reload();
         // 쇼츠는 짧아서 늘 처음부터 재생한다.
         _resumeFrom = IsShort ? 0 : Math.Floor(Watches.Get(Id)?.PositionSeconds ?? 0);
 
@@ -220,12 +228,13 @@ else
         var favoriteIds = FavoritesOnly ? new HashSet<string>(Favorites.Ids) { Id } : null;
         var filter = WatchUrl.ParseFilter(Category, Type, Source, Search, favoriteIds);
         _list = new VideoList(filter, RecentOnly, OldestFirst);
+        var visible = catalog!.Videos.Where(v => v.Id == Id || !Hidden.Ids.Contains(v.Id)).ToList();
         var now = Time.GetUtcNow();
         if (IsBinge)
         {
             _binge = new Binge(_list, IncludeShorts);
             var remaining = _binge
-                .Remaining(catalog!.Videos, id => Watches.GetStatus(id) == WatchStatus.Completed, now, afterId: Id)
+                .Remaining(visible, id => Watches.GetStatus(id) == WatchStatus.Completed, now, afterId: Id)
                 .ToList();
             _remaining = remaining.Count;
 
@@ -236,12 +245,12 @@ else
         }
         else
         {
-            (_previous, _next) = _list.Neighbors(catalog!.Videos, Id, now);
+            (_previous, _next) = _list.Neighbors(visible, Id, now);
         }
 
         if (_unavailable) _ = SkipIfAutomaticAsync();
 
-        Video? Find(string? id) => id is null ? null : catalog!.Videos.FirstOrDefault(v => v.Id == id);
+        Video? Find(string? id) => id is null ? null : catalog.Videos.FirstOrDefault(v => v.Id == id);
     }
 
     private void SaveProgress(YouTubePlayer.PlayerProgress progress)
@@ -284,6 +293,8 @@ else
     {
         if (video is null) return;
         _openedAutomatically = automatically;
+        // 숨긴 영상으로는 되돌아가지 않는다.
+        if (_binge is not null && IsHidden) History.Remove(Id);
         var url = _binge is not null
             ? WatchUrl.For(Navigation, video.Id, _binge)
             : WatchUrl.For(Navigation, video.Id, _list);

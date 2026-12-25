@@ -72,6 +72,14 @@ public static class Labels
     public static string SourceTag(Video video) =>
         video.Source is VideoSource.Official or VideoSource.Woni ? For(video.Source) : video.ChannelTitle;
 
+    public static string Ago(TimeSpan age) => age switch
+    {
+        { TotalMinutes: < 1 } => "방금",
+        { TotalHours: < 1 } => $"{(int)age.TotalMinutes}분 전",
+        { TotalDays: < 1 } => $"{(int)age.TotalHours}시간 전",
+        _ => $"{(int)age.TotalDays}일 전",
+    };
+
     public static string Duration(int seconds)
     {
         var time = TimeSpan.FromSeconds(seconds);

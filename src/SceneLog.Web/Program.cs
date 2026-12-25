@@ -13,6 +13,7 @@ builder.Services.AddScoped<CatalogService>();
 builder.Services.AddScoped<BrowserStorage>();
 builder.Services.AddScoped<WatchStore>();
 builder.Services.AddScoped<FavoriteStore>();
+builder.Services.AddScoped<HiddenStore>();
 builder.Services.AddScoped<SettingsStore>();
 builder.Services.AddScoped<BingeHistory>();
 builder.Services.AddScoped<ListState>();

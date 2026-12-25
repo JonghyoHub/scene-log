@@ -16,6 +16,8 @@ public sealed partial class Home
     private Dictionary<VideoCategory, int> _categoryCounts = [];
     private int _categoryTotal;
 
+    /// <summary>숨긴 영상을 뺀 전체 영상.</summary>
+    private IReadOnlyList<Video> _visible = [];
     private IReadOnlyList<Video> _recent = [];
     private IReadOnlyList<Video> _all = [];
     private int _recentBingeCount;
@@ -27,6 +29,7 @@ public sealed partial class Home
     private IJSObjectReference? _scroll;
     private IDisposable? _leaving;
     private bool _listChanged;
+    private string? _justHidden;
 
     private bool HasFilter => State.Filter != new VideoFilter();
 
@@ -35,6 +38,7 @@ public sealed partial class Home
     protected override Task OnInitializedAsync()
     {
         Favorites.Changed += OnFavoriteChanged;
+        Hidden.Changed += OnHiddenChanged;
         _leaving = Navigation.RegisterLocationChangingHandler(RememberScroll);
         return LoadAsync();
     }
@@ -57,6 +61,7 @@ public sealed partial class Home
 
         Watches.Reload();
         Favorites.Reload();
+        Hidden.Reload();
         _categories = [.. catalog.Videos.SelectMany(v => v.Categories).Distinct().Order()];
         _sources = [.. catalog.Videos.Select(v => v.Source).Distinct().Order()];
         _catalog = catalog;
@@ -84,10 +89,28 @@ public sealed partial class Home
         StateHasChanged();
     }
 
+    private void OnHiddenChanged(string videoId)
+    {
+        Filter();
+        _justHidden = Hidden.Ids.Contains(videoId) ? videoId : null;
+        StateHasChanged();
+        if (_justHidden is not null) _ = ClearJustHiddenAsync(videoId);
+    }
+
+    /// <summary>되돌리기 안내를 잠시 보여준 뒤 지운다. 그 뒤에는 관리 화면에서 되돌린다.</summary>
+    private async Task ClearJustHiddenAsync(string videoId)
+    {
+        await Task.Delay(TimeSpan.FromSeconds(8));
+        if (_justHidden != videoId) return;
+        _justHidden = null;
+        StateHasChanged();
+    }
+
     private void Filter()
     {
         var filter = State.Filter;
-        var candidates = _catalog!.Videos.Where(filter.MatchesExceptCategory).ToList();
+        _visible = [.. _catalog!.Videos.Where(v => !Hidden.Ids.Contains(v.Id))];
+        var candidates = _visible.Where(filter.MatchesExceptCategory).ToList();
         _categoryTotal = candidates.Count;
         _categoryCounts = candidates.SelectMany(v => v.Categories).CountBy(c => c).ToDictionary();
 
@@ -107,7 +130,7 @@ public sealed partial class Home
         new(new VideoList(State.Filter, recentOnly, oldestFirst), Settings.BingeShorts);
 
     private IEnumerable<Video> Unwatched(Binge binge) => binge.Remaining(
-        _catalog!.Videos, id => Watches.GetStatus(id) == WatchStatus.Completed, DateTimeOffset.UtcNow);
+        _visible, id => Watches.GetStatus(id) == WatchStatus.Completed, DateTimeOffset.UtcNow);
 
     private void ChangeBingeShorts(bool include)
     {
@@ -172,6 +195,7 @@ public sealed partial class Home
     {
         _leaving?.Dispose();
         Favorites.Changed -= OnFavoriteChanged;
+        Hidden.Changed -= OnHiddenChanged;
         if (_scroll is not null)
         {
             await _scroll.InvokeVoidAsync("dispose");

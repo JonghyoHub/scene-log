@@ -1,4 +1,5 @@
 @inject WatchStore Watches
+@inject HiddenStore Hidden
 
 <div class="card-box">
     <a class="card @(_status == WatchStatus.Completed ? "completed" : null)" href="@Href">
@@ -21,6 +22,11 @@
         </span>
     </a>
     <FavoriteButton VideoId="@Video.Id" Class="card-star" />
+    <button type="button" class="card-hide" aria-label="숨기기" title="숨기기" @onclick="@(() => Hidden.Toggle(Video.Id))">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path d="M3 12s3.4-6 9-6 9 6 9 6-3.4 6-9 6-9-6-9-6z M12 9.4a2.6 2.6 0 1 0 0 5.2 2.6 2.6 0 0 0 0-5.2z M4.5 4.5l15 15" />
+        </svg>
+    </button>
 </div>
 
 @code {

@@ -1,0 +1,172 @@
+@page "/manage"
+@implements IDisposable
+@inject CatalogService Catalogs
+@inject WatchStore Watches
+@inject FavoriteStore Favorites
+@inject HiddenStore Hidden
+@inject TimeProvider Time
+@inject NavigationManager Navigation
+
+<PageTitle>관리 - SceneLog</PageTitle>
+
+<header class="top">
+    <a class="brand" href="">SceneLog</a>
+    <a class="button" href="">목록으로</a>
+</header>
+
+<main class="manage">
+    <h1>관리</h1>
+    @if (_failed)
+    {
+        <div class="notice">
+            <p>영상 목록을 불러오지 못했어요.</p>
+            <button type="button" class="button" @onclick="LoadAsync">다시 시도</button>
+        </div>
+    }
+    else if (_catalog is null)
+    {
+        <p class="notice" role="status">영상 목록을 불러오는 중이에요.</p>
+    }
+    else
+    {
+        <section aria-labelledby="collection">
+            <h2 id="collection">수집</h2>
+            <p>
+                마지막 수집 @KoreanTime.From(_catalog.GeneratedAt).ToString("yyyy.MM.dd HH:mm")
+                <span class="count">@Labels.Ago(Age)</span>
+            </p>
+            <p>모은 영상 @_catalog.Videos.Count.ToString("N0")개</p>
+            @if (Age > StaleAfter)
+            {
+                <p class="warning">수집한 지 오래됐어요. 자동 수집이 멈췄는지 확인해 보세요.</p>
+            }
+        </section>
+
+        <section aria-labelledby="hidden">
+            <h2 id="hidden">숨긴 영상 <span class="count">@_hidden.Count.ToString("N0")</span></h2>
+            @if (_hidden.Count == 0)
+            {
+                <p class="empty">숨긴 영상이 없어요.</p>
+            }
+            else
+            {
+                <ul class="rows">
+                    @foreach (var video in _hidden)
+                    {
+                        <li @key="video.Id">
+                            <a href="watch/@video.Id">
+                                <img src="https://i.ytimg.com/vi/@video.Id/mqdefault.jpg" alt="" loading="lazy" width="112" height="63" />
+                                <span>
+                                    <span class="row-title">@video.Title</span>
+                                    <span class="row-meta">@Labels.SourceTag(video), @Labels.For(video.Type), @Date(video.PublishedAt)</span>
+                                </span>
+                            </a>
+                            <button type="button" class="button" @onclick="@(() => Hidden.Toggle(video.Id))">되돌리기</button>
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+
+        <VideoSection Id="uncategorized" Title="미분류 영상" Videos="_uncategorized" Limit="_uncategorizedLimit"
+                      @bind-OldestFirst="_oldestFirst" EmptyMessage="미분류 영상이 없어요."
+                      LinkFor="@(v => WatchUrl.For(Navigation, v.Id, new VideoList(Uncategorized, OldestFirst: _oldestFirst)))">
+            <Toolbar>
+                <p class="hint">제목만으로 카테고리를 정하지 못한 영상이에요. 지금은 저장소의 설정 파일에서 고칠 수 있어요.</p>
+            </Toolbar>
+            <ChildContent>
+                @if (_uncategorized.Count > _uncategorizedLimit)
+                {
+                    <button type="button" class="more" @onclick="@(() => _uncategorizedLimit = int.MaxValue)">
+                        @(_uncategorized.Count - _uncategorizedLimit)개 더 보기
+                    </button>
+                }
+            </ChildContent>
+        </VideoSection>
+
+        <section aria-labelledby="channels">
+            <h2 id="channels">채널 <span class="count">@_channels.Count.ToString("N0")</span></h2>
+            <p class="hint">공식과 안원잘부 채널은 올라온 영상을 모두 모으고, 나머지 채널은 리센느가 나온 영상만 모아요.</p>
+            <table class="channels">
+                <thead>
+                    <tr><th scope="col">채널</th><th scope="col">출처</th><th scope="col">영상</th><th scope="col">최근 영상</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var channel in _channels.Take(_channelLimit))
+                    {
+                        <tr @key="channel.Id">
+                            <td><a href="https://www.youtube.com/channel/@channel.Id" target="_blank" rel="noopener">@channel.Title</a></td>
+                            <td>@string.Join(", ", channel.Sources.Select(Labels.For))</td>
+                            <td>@channel.VideoCount.ToString("N0")</td>
+                            <td>@Date(channel.LatestAt)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            @if (_channels.Count > _channelLimit)
+            {
+                <button type="button" class="more" @onclick="@(() => _channelLimit = int.MaxValue)">
+                    @(_channels.Count - _channelLimit)개 더 보기
+                </button>
+            }
+        </section>
+    }
+</main>
+
+@code {
+    // 2시간마다 수집하지만 GitHub Actions의 예약 실행은 늦어질 수 있어 넉넉하게 잡는다.
+    private static readonly TimeSpan StaleAfter = TimeSpan.FromHours(12);
+    private static readonly VideoFilter Uncategorized = new() { Category = VideoCategory.Uncategorized };
+
+    private VideoCatalog? _catalog;
+    private bool _failed;
+    private IReadOnlyList<Video> _hidden = [];
+    private IReadOnlyList<Video> _uncategorized = [];
+    private IReadOnlyList<ChannelSummary> _channels = [];
+    private bool _oldestFirst;
+    private int _uncategorizedLimit = 8;
+    private int _channelLimit = 10;
+
+    private TimeSpan Age => Time.GetUtcNow() - _catalog!.GeneratedAt;
+
+    protected override Task OnInitializedAsync()
+    {
+        Hidden.Changed += OnHiddenChanged;
+        return LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _failed = false;
+        var catalog = await Catalogs.GetAsync();
+        if (catalog is null)
+        {
+            _failed = true;
+            return;
+        }
+
+        Watches.Reload();
+        Favorites.Reload();
+        Hidden.Reload();
+        _catalog = catalog;
+        _channels = ChannelSummary.From(catalog.Videos);
+        Split();
+    }
+
+    private void OnHiddenChanged(string videoId)
+    {
+        if (_catalog is null) return;
+        Split();
+        StateHasChanged();
+    }
+
+    private void Split()
+    {
+        _hidden = [.. _catalog!.Videos.Where(v => Hidden.Ids.Contains(v.Id))];
+        _uncategorized = [.. _catalog.Videos.Where(v => Uncategorized.Matches(v) && !Hidden.Ids.Contains(v.Id))];
+    }
+
+    private static string Date(DateTimeOffset time) => KoreanTime.From(time).ToString("yyyy.MM.dd");
+
+    public void Dispose() => Hidden.Changed -= OnHiddenChanged;
+}

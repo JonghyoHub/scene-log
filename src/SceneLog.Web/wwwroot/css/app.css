@@ -151,7 +151,7 @@ h2 .count { margin-left: 4px; font-size: 16px; }
     gap: 28px 20px;
 }
 
-.card-box { position: relative; container-type: inline-size; }
+.card-box { position: relative; align-self: start; container-type: inline-size; }
 
 /* 카드 링크 안에 버튼을 넣을 수 없어서 썸네일 왼쪽 아래에 겹쳐 둔다. */
 .card-star {
@@ -178,6 +178,24 @@ h2 .count { margin-left: 4px; font-size: 16px; }
 }
 .card-star:hover .star { fill: rgb(255 255 255 / 0.45); }
 [aria-pressed=true] > .star, .card-star[aria-pressed=true]:hover .star { fill: var(--star); stroke: var(--star); }
+
+/* 날짜 줄의 오른쪽 끝에 둔다. */
+.card-hide {
+    position: absolute;
+    right: -6px;
+    bottom: -8px;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--muted);
+}
+
+.card-hide:hover { color: var(--ink); }
+.card-hide svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 
 .card { display: flex; flex-direction: column; text-decoration: none; border-radius: 10px; }
 
@@ -386,6 +404,48 @@ h2 .count { margin-left: 4px; font-size: 16px; }
     .portrait .stage-info p { white-space: normal; }
 }
 
+.manage { max-width: 1100px; margin: 0 auto; word-break: keep-all; }
+.manage h1 { font-size: 26px; }
+.manage h2 { margin-bottom: 12px; }
+.manage .section-head h2 { margin-bottom: 0; }
+.manage .empty { padding: 4px 0; }
+.hint { margin-bottom: 16px; color: var(--muted); }
+.warning { margin-top: 8px; color: var(--star); }
+.hidden-note { margin-top: 14px; color: var(--muted); }
+
+.rows { margin: 0; padding: 0; list-style: none; }
+.rows li { display: flex; align-items: center; gap: 16px; padding: 10px 0; border-top: 1px solid var(--surface); }
+.rows a { display: flex; flex: 1; align-items: center; gap: 14px; text-decoration: none; }
+.rows img { flex: none; width: 112px; height: auto; border-radius: 8px; }
+.rows a:hover .row-title { text-decoration: underline; }
+.row-title { display: block; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+.row-meta { display: block; margin-top: 2px; color: var(--muted); font-size: 14px; }
+
+.channels { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.channels th { color: var(--muted); font-size: 14px; font-weight: 400; }
+.channels th, .channels td { padding: 10px 12px 10px 0; border-bottom: 1px solid var(--surface); text-align: left; }
+.channels :is(th, td):nth-child(3) { text-align: right; }
+.channels :is(th, td):nth-child(4) { padding: 10px 0 10px 20px; white-space: nowrap; }
+.channels td:first-child { overflow-wrap: anywhere; }
+
+.toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 20px;
+    border-radius: 12px;
+    background: var(--light);
+    color: var(--on-light);
+    white-space: nowrap;
+    translate: -50%;
+}
+
+.toast:empty { display: none; }
+
 .more { display: flex; margin: 24px auto 0; padding: 0 24px; }
 .empty { padding: 32px 0; color: var(--muted); }
 .notice { padding: 20vh var(--gutter); text-align: center; }
@@ -431,6 +491,11 @@ footer { padding: 24px var(--gutter) 40px; color: var(--muted); font-size: 14px;
     .tag, .duration { padding: 1px 6px; font-size: 12px; line-height: 18px; }
     .title { font-size: 15px; }
     .binge > span { width: 100%; }
+    .rows li { gap: 10px; }
+    .rows a { gap: 10px; }
+    .rows img { width: 84px; }
+    .row-title { font-size: 15px; }
+    .channels { font-size: 14px; }
     .neighbor img { display: none; }
     .neighbor-title { font-size: 15px; }
 }
