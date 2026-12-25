@@ -37,8 +37,9 @@ public sealed partial class Home
 
     protected override Task OnInitializedAsync()
     {
-        Favorites.Changed += OnFavoriteChanged;
-        Hidden.Changed += OnHiddenChanged;
+        Favorites.Toggled += OnFavoriteToggled;
+        Hidden.Toggled += OnHiddenToggled;
+        Sync.Received += Refresh;
         _leaving = Navigation.RegisterLocationChangingHandler(RememberScroll);
         return LoadAsync();
     }
@@ -82,19 +83,27 @@ public sealed partial class Home
     private void ToggleFavoritesOnly() =>
         Apply(State.Filter with { FavoriteIds = FavoritesOnly ? null : Favorites.Ids });
 
-    private void OnFavoriteChanged(string videoId)
+    private void OnFavoriteToggled(string videoId)
     {
         if (!FavoritesOnly) return;
         Filter();
         StateHasChanged();
     }
 
-    private void OnHiddenChanged(string videoId)
+    private void OnHiddenToggled(string videoId)
     {
         Filter();
         _justHidden = Hidden.Ids.Contains(videoId) ? videoId : null;
         StateHasChanged();
         if (_justHidden is not null) _ = ClearJustHiddenAsync(videoId);
+    }
+
+    /// <summary>다른 기기의 기록이 들어오면 목록을 다시 만든다.</summary>
+    private void Refresh()
+    {
+        if (_catalog is null) return;
+        Filter();
+        StateHasChanged();
     }
 
     /// <summary>되돌리기 안내를 잠시 보여준 뒤 지운다. 그 뒤에는 관리 화면에서 되돌린다.</summary>
@@ -194,8 +203,9 @@ public sealed partial class Home
     public async ValueTask DisposeAsync()
     {
         _leaving?.Dispose();
-        Favorites.Changed -= OnFavoriteChanged;
-        Hidden.Changed -= OnHiddenChanged;
+        Favorites.Toggled -= OnFavoriteToggled;
+        Hidden.Toggled -= OnHiddenToggled;
+        Sync.Received -= Refresh;
         if (_scroll is not null)
         {
             await _scroll.InvokeVoidAsync("dispose");

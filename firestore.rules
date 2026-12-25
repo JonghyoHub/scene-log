@@ -1,0 +1,15 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 허용 목록은 콘솔에서만 고친다. allowed 컬렉션에 이메일을 문서 ID로 넣는다. 이메일은 이 저장소에 적지 않는다.
+    function isAllowed() {
+      return request.auth.token.email_verified == true
+        && exists(/databases/$(database)/documents/allowed/$(request.auth.token.email.lower()));
+    }
+
+    match /users/{userId}/videos/{videoId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId && isAllowed();
+    }
+  }
+}

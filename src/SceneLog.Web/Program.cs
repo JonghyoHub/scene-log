@@ -17,5 +17,6 @@ builder.Services.AddScoped<HiddenStore>();
 builder.Services.AddScoped<SettingsStore>();
 builder.Services.AddScoped<BingeHistory>();
 builder.Services.AddScoped<ListState>();
+builder.Services.AddScoped<SyncService>();
 
 await builder.Build().RunAsync();

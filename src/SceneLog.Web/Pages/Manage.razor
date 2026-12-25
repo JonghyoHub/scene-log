@@ -4,6 +4,7 @@
 @inject WatchStore Watches
 @inject FavoriteStore Favorites
 @inject HiddenStore Hidden
+@inject SyncService Sync
 @inject TimeProvider Time
 @inject NavigationManager Navigation
 
@@ -16,6 +17,7 @@
 
 <main class="manage">
     <h1>관리</h1>
+    <SyncPanel />
     @if (_failed)
     {
         <div class="notice">
@@ -131,7 +133,8 @@
 
     protected override Task OnInitializedAsync()
     {
-        Hidden.Changed += OnHiddenChanged;
+        Hidden.Toggled += OnHiddenToggled;
+        Sync.Received += Refresh;
         return LoadAsync();
     }
 
@@ -153,7 +156,9 @@
         Split();
     }
 
-    private void OnHiddenChanged(string videoId)
+    private void OnHiddenToggled(string videoId) => Refresh();
+
+    private void Refresh()
     {
         if (_catalog is null) return;
         Split();
@@ -168,5 +173,9 @@
 
     private static string Date(DateTimeOffset time) => KoreanTime.From(time).ToString("yyyy.MM.dd");
 
-    public void Dispose() => Hidden.Changed -= OnHiddenChanged;
+    public void Dispose()
+    {
+        Hidden.Toggled -= OnHiddenToggled;
+        Sync.Received -= Refresh;
+    }
 }

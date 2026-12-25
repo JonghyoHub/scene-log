@@ -1,3 +1,8 @@
 @inherits LayoutComponentBase
+@inject SyncService Sync
 
 @Body
+
+@code {
+    protected override void OnInitialized() => Sync.Start();
+}

@@ -5,6 +5,7 @@
 @inject FavoriteStore Favorites
 @inject HiddenStore Hidden
 @inject SettingsStore Settings
+@inject SyncService Sync
 @inject BingeHistory History
 @inject TimeProvider Time
 @inject NavigationManager Navigation
@@ -171,6 +172,8 @@ else
     [SupplyParameterFromQuery(Name = "recent")] public bool RecentOnly { get; set; }
     [SupplyParameterFromQuery(Name = "oldest")] public bool OldestFirst { get; set; }
 
+    private static readonly TimeSpan SyncWait = TimeSpan.FromSeconds(3);
+
     private Video? _video;
     private Binge? _binge;
     private VideoList _list = new(new VideoFilter());
@@ -201,12 +204,16 @@ else
     private bool IsHidden => Hidden.Ids.Contains(Id);
     private WatchStatus Status => Watches.GetStatus(Id);
 
+    protected override void OnInitialized() => Sync.Received += StateHasChanged;
+
     protected override Task OnParametersSetAsync() => _video?.Id == Id ? Task.CompletedTask : LoadAsync();
 
     private async Task LoadAsync()
     {
         _loading = true;
         var catalog = await Catalogs.GetAsync();
+        // 다른 기기에서 보던 위치부터 이어 보도록 첫 동기화를 잠시 기다린다.
+        await Task.WhenAny(Sync.FirstSync, Task.Delay(SyncWait));
         _loading = false;
         _failed = catalog is null;
         _video = catalog?.Videos.FirstOrDefault(v => v.Id == Id);
@@ -347,6 +354,7 @@ else
     public async ValueTask DisposeAsync()
     {
         _disposed = true;
+        Sync.Received -= StateHasChanged;
         await LeaveImmersiveAsync();
         if (_immersiveModule is not null) await _immersiveModule.DisposeAsync();
         _self?.Dispose();

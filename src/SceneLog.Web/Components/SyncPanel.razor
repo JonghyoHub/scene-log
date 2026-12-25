@@ -1,0 +1,84 @@
+@implements IDisposable
+@inject SyncService Sync
+@inject TimeProvider Time
+
+@if (Sync.IsAvailable)
+{
+    <section aria-labelledby="sync">
+        <h2 id="sync">동기화</h2>
+        @if (!Sync.IsSignedIn)
+        {
+            <p class="hint">로그인하면 시청 기록, 즐겨찾기, 숨긴 영상을 다른 기기와 맞춰요. 등록된 계정만 쓸 수 있고, 로그인하지 않아도 모든 기능을 쓸 수 있어요.</p>
+            <button type="button" class="button" disabled="@(!_ready || _busy)" @onclick="@(() => RunAsync(Sync.SignInAsync))">
+                Google로 로그인
+            </button>
+            @if (_unreachable)
+            {
+                <p class="warning">로그인 기능을 불러오지 못했어요. 연결을 확인하고 새로고침해 주세요.</p>
+            }
+        }
+        else
+        {
+            <p>@(Sync.Email ?? "로그인한 계정") <span class="count" role="status">@Status</span></p>
+            <div class="actions">
+                @if (_confirming)
+                {
+                    <button type="button" class="button" disabled="@_busy" @onclick="DeleteAsync">서버 기록 지우고 로그아웃</button>
+                    <button type="button" class="button" disabled="@_busy" @onclick="@(() => _confirming = false)">취소</button>
+                }
+                else
+                {
+                    <button type="button" class="button" disabled="@_busy" @onclick="@(() => RunAsync(Sync.SyncAsync))">지금 동기화</button>
+                    <button type="button" class="button" disabled="@_busy" @onclick="@(() => RunAsync(Sync.SignOutAsync))">로그아웃</button>
+                    <button type="button" class="button" disabled="@_busy" @onclick="@(() => _confirming = true)">서버 기록 삭제</button>
+                }
+            </div>
+            @if (_confirming)
+            {
+                <p class="warning">서버에 저장한 내 기록을 모두 지워요. 되돌릴 수 없어요. 이 브라우저의 기록은 그대로 남아요.</p>
+            }
+        }
+        @if (Sync.Message is not null)
+        {
+            <p class="warning" role="status">@Sync.Message</p>
+        }
+    </section>
+}
+
+@code {
+    private bool _ready;
+    private bool _unreachable;
+    private bool _busy;
+    private bool _confirming;
+
+    private string Status => Sync.State switch
+    {
+        SyncState.Syncing => "동기화 중",
+        SyncState.Failed => "동기화 실패",
+        _ when Sync.SyncedAt is { } at => $"{KoreanTime.From(at):HH:mm}에 동기화",
+        _ => "",
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!Sync.IsAvailable) return;
+        Sync.StateChanged += StateHasChanged;
+        _ready = await Sync.PrepareAsync();
+        _unreachable = !_ready;
+    }
+
+    private async Task DeleteAsync()
+    {
+        await RunAsync(Sync.DeleteServerRecordsAsync);
+        _confirming = false;
+    }
+
+    private async Task RunAsync(Func<Task> action)
+    {
+        _busy = true;
+        await action();
+        _busy = false;
+    }
+
+    public void Dispose() => Sync.StateChanged -= StateHasChanged;
+}

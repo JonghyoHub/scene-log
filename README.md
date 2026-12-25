@@ -28,3 +28,10 @@ dotnet run --project src/SceneLog.Web
 ```
 
 배포할 때는 저장소의 Actions 비밀 값 `YOUTUBE_API_KEY`에 키를 넣습니다.
+
+## 동기화
+
+기기 간 동기화는 Firebase의 Google 로그인과 Firestore를 씁니다. `src/SceneLog.Web/wwwroot/appsettings.json`의 `Firebase` 값이 비어 있으면 로그인 기능이 나오지 않습니다. 이 두 값은 브라우저에 공개되는 값이고, 접근은 `firestore.rules`로 막습니다.
+
+- 규칙을 고치면 Firebase 콘솔의 Firestore 규칙에도 똑같이 붙여 넣습니다.
+- 사용자를 추가하려면 콘솔에서 `allowed` 컬렉션에 소문자 이메일을 문서 ID로 하는 문서를 만듭니다.
