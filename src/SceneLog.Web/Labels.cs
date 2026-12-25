@@ -51,7 +51,7 @@ public static class Labels
     };
 
     /// <summary>고른 조건을 "안무, 공식"처럼 한 줄로 적는다.</summary>
-    private static string For(VideoFilter filter)
+    public static string For(VideoFilter filter)
     {
         string?[] parts =
         [
@@ -67,7 +67,12 @@ public static class Labels
     /// <summary>영역, 고른 조건, 순서를 한 줄로 적는다.</summary>
     public static string For(VideoList list)
     {
-        var area = list.RecentOnly ? "최근 일주일" : "전체 영상";
+        var area = list.RecentDays switch
+        {
+            null => "전체 영상",
+            KoreanTime.WeekDays => "최근 일주일",
+            var days => $"최근 {days}일",
+        };
         var filter = list.Filter == new VideoFilter() ? "" : $", {For(list.Filter)}";
         return $"{area}{filter}, {(list.OldestFirst ? "오래된순" : "최신순")}";
     }

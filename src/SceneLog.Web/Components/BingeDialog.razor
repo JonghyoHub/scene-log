@@ -1,0 +1,126 @@
+@implements IAsyncDisposable
+@inject SettingsStore Settings
+@inject IJSRuntime JS
+
+<dialog class="sheet" @ref="_dialog" aria-labelledby="binge-title">
+    @if (_opened)
+    {
+        <form @onsubmit="StartAsync">
+            <h2 id="binge-title">몰아보기</h2>
+            <p class="hint">
+                @(Filter == new VideoFilter() ? "모든 영상" : Labels.For(Filter))에서 아직 다 보지 않은 영상을 이어서 재생해요.
+            </p>
+
+            <fieldset>
+                <legend>범위</legend>
+                <div class="choices">
+                    <button type="button" aria-pressed="@Pressed(!_custom && _days is null)" @onclick="@(() => ChooseDays(null))">전체</button>
+                    @foreach (var days in Presets)
+                    {
+                        <button type="button" aria-pressed="@Pressed(!_custom && _days == days)" @onclick="@(() => ChooseDays(days))">최근 @(days)일</button>
+                    }
+                    <button type="button" aria-pressed="@Pressed(_custom)" @onclick="@(() => _custom = true)">직접 입력</button>
+                </div>
+                @if (_custom)
+                {
+                    <label class="days">
+                        최근
+                        <input type="number" inputmode="numeric" min="1" max="@VideoList.MaxRecentDays" value="@_days" @oninput="EnterDays" />
+                        일
+                    </label>
+                }
+            </fieldset>
+
+            <fieldset>
+                <legend>순서</legend>
+                <div class="choices">
+                    <button type="button" aria-pressed="@Pressed(Settings.BingeOldestFirst)" @onclick="@(() => Settings.BingeOldestFirst = true)">오래된순</button>
+                    <button type="button" aria-pressed="@Pressed(!Settings.BingeOldestFirst)" @onclick="@(() => Settings.BingeOldestFirst = false)">최신순</button>
+                </div>
+            </fieldset>
+
+            @if (Filter.Type is null)
+            {
+                <label class="check"><input type="checkbox" @bind="Settings.BingeShorts" /> 쇼츠 포함</label>
+            }
+
+            <p class="sheet-count" role="status">
+                @if (!IsValid)
+                {
+                    <text>1부터 @VideoList.MaxRecentDays.ToString("N0") 사이의 숫자를 입력해 주세요.</text>
+                }
+                else if (UnwatchedCount == 0)
+                {
+                    <text>조건에 맞는 미시청 영상이 없어요.</text>
+                }
+                else
+                {
+                    <text>미시청 영상 @UnwatchedCount.ToString("N0")개</text>
+                }
+            </p>
+            <div class="sheet-actions">
+                <button type="button" class="button" @onclick="CloseAsync">닫기</button>
+                <button type="submit" class="button primary" disabled="@(UnwatchedCount == 0)">시작</button>
+            </div>
+        </form>
+    }
+</dialog>
+
+@code {
+    private static readonly int[] Presets = [7, 14, 30];
+
+    /// <summary>목록에서 고른 조건. 몰아보기도 이 조건을 따른다.</summary>
+    [Parameter, EditorRequired] public required VideoFilter Filter { get; set; }
+
+    /// <summary>몰아보기로 재생할 영상 수를 센다.</summary>
+    [Parameter, EditorRequired] public required Func<Binge, int> Count { get; set; }
+
+    [Parameter] public EventCallback<Binge> OnStart { get; set; }
+
+    private ElementReference _dialog;
+    private IJSObjectReference? _module;
+    private bool _opened;
+    private bool _custom;
+    private int? _days;
+
+    // 직접 입력한 숫자를 읽을 수 없으면 _days가 null이다.
+    private bool IsValid => !_custom || _days is not null;
+
+    private int UnwatchedCount => IsValid ? Count(CreateBinge()) : 0;
+
+    public async Task OpenAsync()
+    {
+        _days = Settings.BingeDays;
+        _custom = _days is { } days && !Presets.Contains(days);
+        _opened = true;
+        StateHasChanged();
+        _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/dialog.js");
+        await _module.InvokeVoidAsync("open", _dialog);
+    }
+
+    private async Task CloseAsync() => await _module!.InvokeVoidAsync("close", _dialog);
+
+    private void ChooseDays(int? days)
+    {
+        _custom = false;
+        _days = Settings.BingeDays = days;
+    }
+
+    private void EnterDays(ChangeEventArgs e)
+    {
+        _days = WatchUrl.ParseRecentDays(e.Value as string);
+        if (_days is not null) Settings.BingeDays = _days;
+    }
+
+    private Binge CreateBinge() =>
+        new(new VideoList(Filter, _days, Settings.BingeOldestFirst), Settings.BingeShorts);
+
+    private Task StartAsync() => UnwatchedCount == 0 ? Task.CompletedTask : OnStart.InvokeAsync(CreateBinge());
+
+    private static string Pressed(bool value) => value ? "true" : "false";
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_module is not null) await _module.DisposeAsync();
+    }
+}

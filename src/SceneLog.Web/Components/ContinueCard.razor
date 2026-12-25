@@ -1,0 +1,28 @@
+@inject WatchStore Watches
+@inject TimeProvider Time
+
+<a class="card continue-card" href="watch/@Video.Id">
+    <span class="thumb">
+        <img src="https://i.ytimg.com/vi/@Video.Id/hqdefault.jpg" alt="" loading="lazy" width="480" height="360" />
+        <span class="duration">@Labels.Duration(_remaining) 남음</span>
+        <span class="progress"><span style="width: @_percent%"></span></span>
+    </span>
+    <span class="title" title="@Video.Title">@Video.Title</span>
+    <span class="meta">@_watchedAgo</span>
+</a>
+
+@code {
+    [Parameter, EditorRequired] public required Video Video { get; set; }
+
+    private int _remaining;
+    private int _percent;
+    private string? _watchedAgo;
+
+    protected override void OnParametersSet()
+    {
+        if (Watches.Get(Video.Id) is not { } record) return;
+        _remaining = Math.Max(Video.DurationSeconds - (int)record.PositionSeconds, 0);
+        _percent = (int)Math.Clamp(record.PositionSeconds * 100 / Math.Max(Video.DurationSeconds, 1), 0, 100);
+        _watchedAgo = $"{Labels.Ago(Time.GetUtcNow() - record.UpdatedAt)} 봄";
+    }
+}

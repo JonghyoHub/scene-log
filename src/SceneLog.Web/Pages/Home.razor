@@ -21,10 +21,17 @@
              alt="리센느 공식 채널의 타이틀 이미지" referrerpolicy="no-referrer" />
         <img class="logo" src="images/rescene-logo.png" alt="RESCENE" width="576" height="212" />
     }
+    <nav class="site-links" aria-label="사이트">
+        <a href="manage">관리</a>
+        <a href="about">이용 안내</a>
+    </nav>
 </div>
 
 <header class="top">
-    <h1>SceneLog</h1>
+    <div class="name">
+        <h1>SceneLog</h1>
+        <a class="version" href="history" aria-label="버전 @Releases.Current, 버전 기록 보기">v@(Releases.Current)</a>
+    </div>
     <input class="search" type="search" placeholder="제목이나 채널 검색" aria-label="제목이나 채널 검색"
            value="@State.Filter.Search" @oninput="@(e => Apply(State.Filter with { Search = e.Value as string ?? "" }))" />
 </header>
@@ -43,13 +50,26 @@
     }
     else
     {
+        @if (_watching.Count > 0)
+        {
+            <section class="continue" aria-labelledby="continue">
+                <h2 id="continue">이어보기 <span class="count">@_watching.Count.ToString("N0")</span></h2>
+                <div class="strip">
+                    @foreach (var video in _watching)
+                    {
+                        <ContinueCard @key="video.Id" Video="video" />
+                    }
+                </div>
+            </section>
+        }
+
         <div class="filters">
-            <div class="chips" role="group" aria-label="카테고리">
+            <div class="chips @(Settings.ShowAllCategories ? "expanded" : null)" role="group" aria-label="카테고리">
                 <button type="button" aria-pressed="@Pressed(State.Filter.Category is null)"
                         @onclick="@(() => Apply(State.Filter with { Category = null }))">
                     전체 <span class="count">@_categoryTotal.ToString("N0")</span>
                 </button>
-                @foreach (var category in _categories)
+                @foreach (var category in ShownCategories)
                 {
                     <button type="button" @key="category" aria-pressed="@Pressed(State.Filter.Category == category)"
                             @onclick="@(() => Apply(State.Filter with { Category = category }))">
@@ -57,69 +77,83 @@
                         <span class="count">@_categoryCounts.GetValueOrDefault(category).ToString("N0")</span>
                     </button>
                 }
+                @if (_categories.Count > CollapsedCategoryCount)
+                {
+                    <button type="button" class="chips-toggle" aria-expanded="@Pressed(Settings.ShowAllCategories)"
+                            aria-label="@(Settings.ShowAllCategories ? "카테고리 접기" : "카테고리 더 보기")"
+                            @onclick="@(() => Settings.ShowAllCategories = !Settings.ShowAllCategories)">
+                        <span class="chips-toggle-text">@(Settings.ShowAllCategories ? "접기" : "더 보기")</span>
+                        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 9l7 7 7-7" /></svg>
+                    </button>
+                }
             </div>
-            <div class="selects">
-                <label class="select">
-                    유형
-                    <select value="@State.Filter.Type" @onchange="@(e => Apply(State.Filter with { Type = Parse<VideoType>(e) }))">
-                        <option value="">전체</option>
-                        @foreach (var type in Enum.GetValues<VideoType>())
-                        {
-                            <option value="@type">@Labels.For(type)</option>
-                        }
-                    </select>
-                </label>
-                <label class="select">
-                    출처
-                    <select value="@State.Filter.Source" @onchange="@(e => Apply(State.Filter with { Source = Parse<VideoSource>(e) }))">
-                        <option value="">전체</option>
-                        @foreach (var source in _sources)
-                        {
-                            <option value="@source">@Labels.For(source)</option>
-                        }
-                    </select>
-                </label>
+            <div class="selects @(_showMore ? "open" : null)">
+                <button type="button" class="button only-narrow" aria-expanded="@Pressed(_showMore)"
+                        @onclick="@(() => _showMore = !_showMore)">
+                    조건@(SelectedConditions is "" ? "" : $": {SelectedConditions}")
+                </button>
+                <div class="folded">
+                    <label class="select">
+                        유형
+                        <select value="@State.Filter.Type" @onchange="@(e => Apply(State.Filter with { Type = Parse<VideoType>(e) }))">
+                            <option value="">전체</option>
+                            @foreach (var type in Enum.GetValues<VideoType>())
+                            {
+                                <option value="@type">@Labels.For(type)</option>
+                            }
+                        </select>
+                    </label>
+                    <label class="select">
+                        출처
+                        <select value="@State.Filter.Source" @onchange="@(e => Apply(State.Filter with { Source = Parse<VideoSource>(e) }))">
+                            <option value="">전체</option>
+                            @foreach (var source in _sources)
+                            {
+                                <option value="@source">@Labels.For(source)</option>
+                            }
+                        </select>
+                    </label>
+                </div>
                 <button type="button" class="button toggle" aria-pressed="@Pressed(FavoritesOnly)" @onclick="ToggleFavoritesOnly">
                     즐겨찾기만
                 </button>
-                <a class="button" href="manage">관리</a>
-                <a class="button" href="about">이용 안내</a>
+                <div class="folded">
+                    <p class="collected">
+                        마지막 수집 @KoreanTime.From(_catalog.GeneratedAt).ToString("MM.dd HH:mm")
+                        (@Labels.Ago(Time.GetUtcNow() - _catalog.GeneratedAt))
+                    </p>
+                </div>
             </div>
-            <p class="collected">
-                마지막 수집 @KoreanTime.From(_catalog.GeneratedAt).ToString("MM.dd HH:mm")
-                (@Labels.Ago(Time.GetUtcNow() - _catalog.GeneratedAt))
-            </p>
         </div>
 
+        <button type="button" class="binge" aria-haspopup="dialog" @onclick="@(() => _bingeDialog!.OpenAsync())">
+            <span class="binge-icon">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M3 5l9 7-9 7zM12 5l9 7-9 7z" /></svg>
+            </span>
+            <span class="binge-text">
+                <span class="binge-name">몰아보기</span>
+                <span>안 본 영상을 골라서 이어 재생해요</span>
+            </span>
+            <svg class="binge-arrow" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+        </button>
+
         <VideoSection Id="recent" Title="최근 일주일" Videos="_recent" Limit="State.RecentLimit" @bind-OldestFirst="State.RecentOldestFirst"
-                      LinkFor="@(v => WatchUrl.For(Navigation, v.Id, new VideoList(State.Filter, RecentOnly: true, State.RecentOldestFirst)))"
+                      LinkFor="@(v => WatchUrl.For(Navigation, v.Id, new VideoList(State.Filter, KoreanTime.WeekDays, State.RecentOldestFirst)))"
                       EmptyMessage="@(HasFilter ? "최근 일주일에는 조건에 맞는 영상이 없어요." : "최근 일주일에 올라온 영상이 없어요.")">
-            <Toolbar>
-                <BingeBar Count="_recentBingeCount" OnStart="@(oldestFirst => StartBinge(recentOnly: true, oldestFirst))"
-                          CanIncludeShorts="@(State.Filter.Type is null)"
-                          IncludeShorts="Settings.BingeShorts" IncludeShortsChanged="ChangeBingeShorts" />
-            </Toolbar>
-            <ChildContent>
-                @if (_recent.Count > State.RecentLimit)
-                {
-                    <button type="button" class="more" @onclick="@(() => State.RecentLimit = int.MaxValue)">
-                        @(_recent.Count - State.RecentLimit)개 더 보기
-                    </button>
-                }
-            </ChildContent>
+            @if (_recent.Count > State.RecentLimit)
+            {
+                <button type="button" class="more" @onclick="@(() => State.RecentLimit = int.MaxValue)">
+                    @(_recent.Count - State.RecentLimit)개 더 보기
+                </button>
+            }
         </VideoSection>
 
         <VideoSection Id="all" Title="전체 영상" Videos="_all" Limit="State.AllLimit"
                       OldestFirst="State.AllOldestFirst" OldestFirstChanged="ChangeAllSort"
-                      LinkFor="@(v => WatchUrl.For(Navigation, v.Id, new VideoList(State.Filter, RecentOnly: false, State.AllOldestFirst)))"
-                      EmptyMessage="@(Favorites.Ids.Count == 0 && FavoritesOnly ? "아직 즐겨찾기한 영상이 없어요. 영상의 별을 눌러 추가해 보세요." : "조건에 맞는 영상이 없어요.")">
-            <Toolbar>
-                <BingeBar Count="_allBingeCount" OnStart="@(oldestFirst => StartBinge(recentOnly: false, oldestFirst))"
-                          CanIncludeShorts="@(State.Filter.Type is null)"
-                          IncludeShorts="Settings.BingeShorts" IncludeShortsChanged="ChangeBingeShorts" />
-            </Toolbar>
-        </VideoSection>
+                      LinkFor="@(v => WatchUrl.For(Navigation, v.Id, new VideoList(State.Filter, RecentDays: null, State.AllOldestFirst)))"
+                      EmptyMessage="@(Favorites.Ids.Count == 0 && FavoritesOnly ? "아직 즐겨찾기한 영상이 없어요. 영상의 별을 눌러 추가해 보세요." : "조건에 맞는 영상이 없어요.")" />
         <div @ref="_sentinel"></div>
+        <BingeDialog @ref="_bingeDialog" Filter="State.Filter" Count="@(binge => Unwatched(binge).Count())" OnStart="StartBinge" />
     }
 </main>
 

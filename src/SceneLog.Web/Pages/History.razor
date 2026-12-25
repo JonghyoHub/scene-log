@@ -1,0 +1,27 @@
+@page "/history"
+
+<PageTitle>버전 기록 - SceneLog</PageTitle>
+
+<header class="top">
+    <a class="brand" href="">SceneLog</a>
+    <a class="button" href="">목록으로</a>
+</header>
+
+<main class="about">
+    <h1>버전 기록</h1>
+    @foreach (var release in Releases.All)
+    {
+        <section aria-labelledby="@($"v{release.Version}")">
+            <h2 id="@($"v{release.Version}")">
+                @release.Version
+                <time class="count" datetime="@release.Date.ToString("yyyy-MM-dd")">@release.Date.ToString("yyyy.MM.dd")</time>
+            </h2>
+            <ul>
+                @foreach (var change in release.Changes)
+                {
+                    <li>@change</li>
+                }
+            </ul>
+        </section>
+    }
+</main>

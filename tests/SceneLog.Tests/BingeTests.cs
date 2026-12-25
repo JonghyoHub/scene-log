@@ -53,8 +53,14 @@ public class BingeTests
     }
 
     [Fact]
-    public void 최근_일주일만_이어_볼_수_있다() =>
-        Assert.Equal(["4", "5"], Play(new Binge(new VideoList(All, RecentOnly: true, OldestFirst: true), IncludeShorts: true)));
+    public void 최근_며칠만_이어_볼_수_있다()
+    {
+        Assert.Equal(["4", "5"], Play(Recent(7)));
+        Assert.Equal(["2", "4", "5"], Play(Recent(8)));
+
+        static Binge Recent(int days) =>
+            new(new VideoList(All, RecentDays: days, OldestFirst: true), IncludeShorts: true);
+    }
 
     private static VideoList OldestFirst(VideoFilter filter) => new(filter, OldestFirst: true);
 

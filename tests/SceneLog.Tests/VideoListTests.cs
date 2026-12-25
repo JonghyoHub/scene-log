@@ -28,7 +28,7 @@ public class VideoListTests
 
     [Fact]
     public void 최근_일주일에서는_더_예전_영상으로_넘어가지_않는다() =>
-        Assert.Equal(("c", null), Neighbors(new VideoList(new VideoFilter(), RecentOnly: true), "b"));
+        Assert.Equal(("c", null), Neighbors(new VideoList(new VideoFilter(), RecentDays: 7), "b"));
 
     [Fact]
     public void 목록에_없는_영상은_앞뒤가_없다() =>

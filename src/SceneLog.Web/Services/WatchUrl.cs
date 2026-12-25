@@ -26,11 +26,15 @@ public static class WatchUrl
         FavoriteIds = favoriteIds,
     };
 
+    /// <summary>범위를 벗어난 값은 전체로 본다.</summary>
+    public static int? ParseRecentDays(string? text) =>
+        int.TryParse(text, out var days) && days is > 0 and <= VideoList.MaxRecentDays ? days : null;
+
     private static string Build(
         NavigationManager navigation, string videoId, VideoList list, Dictionary<string, object?> query)
     {
         var filter = list.Filter;
-        query["recent"] = TrueOrNone(list.RecentOnly);
+        query["recent"] = list.RecentDays;
         query["oldest"] = TrueOrNone(list.OldestFirst);
         query["category"] = filter.Category?.ToString();
         query["type"] = filter.Type?.ToString();

@@ -2,12 +2,15 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Routing;
 using Microsoft.JSInterop;
 using SceneLog.Core;
+using SceneLog.Web.Components;
 using SceneLog.Web.Services;
 
 namespace SceneLog.Web.Pages;
 
 public sealed partial class Home
 {
+    private const int CollapsedCategoryCount = 4;
+
     private VideoCatalog? _catalog;
     private bool _failed;
 
@@ -20,8 +23,13 @@ public sealed partial class Home
     private IReadOnlyList<Video> _visible = [];
     private IReadOnlyList<Video> _recent = [];
     private IReadOnlyList<Video> _all = [];
-    private int _recentBingeCount;
-    private int _allBingeCount;
+
+    /// <summary>보다 만 영상. 고른 조건과 상관없이 보여준다.</summary>
+    private IReadOnlyList<Video> _watching = [];
+    private BingeDialog? _bingeDialog;
+
+    /// <summary>좁은 화면에서 접어 둔 조건을 펼쳤는지.</summary>
+    private bool _showMore;
 
     private ElementReference _sentinel;
     private DotNetObjectReference<Home>? _self;
@@ -31,7 +39,15 @@ public sealed partial class Home
     private bool _listChanged;
     private string? _justHidden;
 
+    /// <summary>접었을 때는 앞쪽 몇 개만 보여주되, 고른 카테고리는 늘 남긴다.</summary>
+    private IEnumerable<VideoCategory> ShownCategories => Settings.ShowAllCategories
+        ? _categories
+        : _categories.Where((category, i) => i < CollapsedCategoryCount || category == State.Filter.Category);
+
     private bool HasFilter => State.Filter != new VideoFilter();
+
+    /// <summary>접어 둔 조건에서 고른 것.</summary>
+    private string SelectedConditions => Labels.For(new VideoFilter { Type = State.Filter.Type, Source = State.Filter.Source });
 
     private bool FavoritesOnly => State.Filter.FavoriteIds is not null;
 
@@ -126,30 +142,14 @@ public sealed partial class Home
         var now = DateTimeOffset.UtcNow;
         _all = [.. candidates.Where(filter.Matches)];
         _recent = [.. _all.Where(v => KoreanTime.IsRecent(v.PublishedAt, now))];
-        CountBinge();
+        _watching = ContinueWatching.Select(_visible, Watches.Get);
     }
-
-    private void CountBinge()
-    {
-        _recentBingeCount = Unwatched(CreateBinge(recentOnly: true, oldestFirst: true)).Count();
-        _allBingeCount = Unwatched(CreateBinge(recentOnly: false, oldestFirst: true)).Count();
-    }
-
-    private Binge CreateBinge(bool recentOnly, bool oldestFirst) =>
-        new(new VideoList(State.Filter, recentOnly, oldestFirst), Settings.BingeShorts);
 
     private IEnumerable<Video> Unwatched(Binge binge) => binge.Remaining(
         _visible, id => Watches.GetStatus(id) == WatchStatus.Completed, DateTimeOffset.UtcNow);
 
-    private void ChangeBingeShorts(bool include)
+    private void StartBinge(Binge binge)
     {
-        Settings.BingeShorts = include;
-        CountBinge();
-    }
-
-    private void StartBinge(bool recentOnly, bool oldestFirst)
-    {
-        var binge = CreateBinge(recentOnly, oldestFirst);
         if (Unwatched(binge).FirstOrDefault() is not { } first) return;
         History.Start();
         Navigation.NavigateTo(WatchUrl.For(Navigation, first.Id, binge));

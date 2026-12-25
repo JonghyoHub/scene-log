@@ -1,10 +1,13 @@
 namespace SceneLog.Core;
 
-/// <summary>목록 화면의 한 영역에 보이는 영상과 순서.</summary>
-public sealed record VideoList(VideoFilter Filter, bool RecentOnly = false, bool OldestFirst = false)
+/// <summary>목록 화면의 한 영역이나 몰아보기에 나오는 영상과 순서.</summary>
+/// <param name="RecentDays">오늘을 포함해 최근 며칠 안의 영상만. null이면 전체.</param>
+public sealed record VideoList(VideoFilter Filter, int? RecentDays = null, bool OldestFirst = false)
 {
+    public const int MaxRecentDays = 3650;
+
     public bool Contains(Video video, DateTimeOffset now) =>
-        Filter.Matches(video) && (!RecentOnly || KoreanTime.IsRecent(video.PublishedAt, now));
+        Filter.Matches(video) && (RecentDays is not { } days || KoreanTime.IsRecent(video.PublishedAt, now, days));
 
     /// <param name="videos">최신순으로 정렬된 전체 영상.</param>
     public IReadOnlyList<Video> Select(IReadOnlyList<Video> videos, DateTimeOffset now)
