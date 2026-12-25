@@ -1,13 +1,10 @@
-using Microsoft.JSInterop;
-
 namespace SceneLog.Web.Services;
 
 /// <summary>화면에서 고른 설정을 이 브라우저에 저장한다.</summary>
-public sealed class SettingsStore(IJSRuntime js)
+public sealed class SettingsStore(BrowserStorage storage)
 {
     private const string Prefix = "scenelog.settings.";
 
-    private readonly IJSInProcessRuntime _js = (IJSInProcessRuntime)js;
     private readonly Dictionary<string, bool> _values = [];
 
     /// <summary>쇼츠를 끝나면 처음부터 반복할지. 기본은 켜짐이다.</summary>
@@ -34,27 +31,12 @@ public sealed class SettingsStore(IJSRuntime js)
     private bool Get(string key, bool defaultValue)
     {
         if (_values.TryGetValue(key, out var known)) return known;
-        try
-        {
-            var saved = _js.Invoke<string?>("localStorage.getItem", Prefix + key);
-            return _values[key] = bool.TryParse(saved, out var value) ? value : defaultValue;
-        }
-        catch (JSException)
-        {
-            return defaultValue;
-        }
+        return _values[key] = bool.TryParse(storage.Get(Prefix + key), out var saved) ? saved : defaultValue;
     }
 
     private void Set(string key, bool value)
     {
         _values[key] = value;
-        try
-        {
-            _js.InvokeVoid("localStorage.setItem", Prefix + key, value ? "true" : "false");
-        }
-        catch (JSException)
-        {
-            // 저장소가 막힌 브라우저에서는 열려 있는 동안만 기억한다.
-        }
+        storage.Set(Prefix + key, value ? "true" : "false");
     }
 }

@@ -9,6 +9,7 @@
     --brand: #8da8b1;
     --light: #e9e6f2;
     --woni: #ecc9d8;
+    --star: #f6d98b;
     --on-light: #1b2429;
     --gutter: clamp(16px, 4vw, 48px);
 }
@@ -116,11 +117,11 @@ main { padding: 8px var(--gutter) 48px; }
 }
 
 .chips button:hover, .more:hover, .button:hover { background: var(--surface-hover); }
-.chips button[aria-pressed=true] { background: var(--light); color: var(--on-light); font-weight: 600; }
+.chips button[aria-pressed=true], .toggle[aria-pressed=true] { background: var(--light); color: var(--on-light); font-weight: 600; }
 .count { color: var(--muted); font-size: 0.875em; font-weight: 400; font-variant-numeric: tabular-nums; }
 .chips [aria-pressed=true] .count { color: inherit; }
 
-.selects { display: flex; gap: 16px; }
+.selects { display: flex; flex-wrap: wrap; gap: 10px 16px; }
 .select { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 15px; }
 
 .select select {
@@ -149,6 +150,34 @@ h2 .count { margin-left: 4px; font-size: 16px; }
     grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
     gap: 28px 20px;
 }
+
+.card-box { position: relative; container-type: inline-size; }
+
+/* 카드 링크 안에 버튼을 넣을 수 없어서 썸네일 왼쪽 아래에 겹쳐 둔다. */
+.card-star {
+    position: absolute;
+    top: calc(100cqw * 9 / 16 - 44px);
+    left: 2px;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 42px;
+    padding: 0;
+    border: 0;
+    background: none;
+}
+
+.star { fill: rgb(27 36 41 / 0.55); stroke: #fff; stroke-width: 1.6; stroke-linejoin: round; }
+.card-star .star {
+    box-sizing: content-box;
+    width: 20px;
+    height: 20px;
+    padding: 5px;
+    border-radius: 50%;
+    background: rgb(27 36 41 / 0.8);
+}
+.card-star:hover .star { fill: rgb(255 255 255 / 0.45); }
+[aria-pressed=true] > .star, .card-star[aria-pressed=true]:hover .star { fill: var(--star); stroke: var(--star); }
 
 .card { display: flex; flex-direction: column; text-decoration: none; border-radius: 10px; }
 

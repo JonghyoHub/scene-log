@@ -30,8 +30,11 @@ public sealed partial class Home
 
     private bool HasFilter => State.Filter != new VideoFilter();
 
+    private bool FavoritesOnly => State.Filter.FavoriteIds is not null;
+
     protected override Task OnInitializedAsync()
     {
+        Favorites.Changed += OnFavoriteChanged;
         _leaving = Navigation.RegisterLocationChangingHandler(RememberScroll);
         return LoadAsync();
     }
@@ -53,6 +56,7 @@ public sealed partial class Home
         }
 
         Watches.Reload();
+        Favorites.Reload();
         _categories = [.. catalog.Videos.SelectMany(v => v.Categories).Distinct().Order()];
         _sources = [.. catalog.Videos.Select(v => v.Source).Distinct().Order()];
         _catalog = catalog;
@@ -68,6 +72,16 @@ public sealed partial class Home
         Filter();
         State.RecentLimit = ListState.RecentPreviewCount;
         ResetAllLimit();
+    }
+
+    private void ToggleFavoritesOnly() =>
+        Apply(State.Filter with { FavoriteIds = FavoritesOnly ? null : Favorites.Ids });
+
+    private void OnFavoriteChanged(string videoId)
+    {
+        if (!FavoritesOnly) return;
+        Filter();
+        StateHasChanged();
     }
 
     private void Filter()
@@ -157,6 +171,7 @@ public sealed partial class Home
     public async ValueTask DisposeAsync()
     {
         _leaving?.Dispose();
+        Favorites.Changed -= OnFavoriteChanged;
         if (_scroll is not null)
         {
             await _scroll.InvokeVoidAsync("dispose");

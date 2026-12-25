@@ -2,6 +2,7 @@
 @implements IAsyncDisposable
 @inject CatalogService Catalogs
 @inject WatchStore Watches
+@inject FavoriteStore Favorites
 @inject ListState State
 @inject SettingsStore Settings
 @inject BingeHistory History
@@ -75,6 +76,9 @@
                         }
                     </select>
                 </label>
+                <button type="button" class="button toggle" aria-pressed="@Pressed(FavoritesOnly)" @onclick="ToggleFavoritesOnly">
+                    즐겨찾기만
+                </button>
             </div>
         </div>
 
@@ -99,7 +103,7 @@
         <VideoSection Id="all" Title="전체 영상" Videos="_all" Limit="State.AllLimit"
                       OldestFirst="State.AllOldestFirst" OldestFirstChanged="ChangeAllSort"
                       LinkFor="@(v => WatchUrl.For(Navigation, v.Id, new VideoList(State.Filter, RecentOnly: false, State.AllOldestFirst)))"
-                      EmptyMessage="조건에 맞는 영상이 없어요.">
+                      EmptyMessage="@(Favorites.Ids.Count == 0 && FavoritesOnly ? "아직 즐겨찾기한 영상이 없어요. 영상의 별을 눌러 추가해 보세요." : "조건에 맞는 영상이 없어요.")">
             <Toolbar>
                 <BingeBar Count="_allBingeCount" OnStart="@(oldestFirst => StartBinge(recentOnly: false, oldestFirst))"
                           CanIncludeShorts="@(State.Filter.Type is null)"

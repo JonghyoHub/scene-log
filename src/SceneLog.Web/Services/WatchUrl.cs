@@ -16,12 +16,14 @@ public static class WatchUrl
             ["shorts"] = TrueOrNone(binge.IncludeShorts),
         });
 
-    public static VideoFilter ParseFilter(string? category, string? type, string? source, string? search) => new()
+    public static VideoFilter ParseFilter(
+        string? category, string? type, string? source, string? search, IReadOnlySet<string>? favoriteIds) => new()
     {
         Category = ParseEnum<VideoCategory>(category),
         Type = ParseEnum<VideoType>(type),
         Source = ParseEnum<VideoSource>(source),
         Search = search ?? "",
+        FavoriteIds = favoriteIds,
     };
 
     private static string Build(
@@ -33,6 +35,7 @@ public static class WatchUrl
         query["category"] = filter.Category?.ToString();
         query["type"] = filter.Type?.ToString();
         query["source"] = filter.Source?.ToString();
+        query["favorites"] = TrueOrNone(filter.FavoriteIds is not null);
         query["q"] = filter.Search is "" ? null : filter.Search;
         return navigation.GetUriWithQueryParameters($"watch/{videoId}", query);
     }

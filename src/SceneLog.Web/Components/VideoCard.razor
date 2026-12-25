@@ -1,24 +1,27 @@
 @inject WatchStore Watches
 
-<a class="card @(_status == WatchStatus.Completed ? "completed" : null)" href="@Href">
-    <span class="thumb">
-        <img src="https://i.ytimg.com/vi/@Video.Id/hqdefault.jpg" alt="" loading="lazy" width="480" height="360" />
-        <span class="tags"><VideoTags Video="Video" /></span>
-        <span class="duration">@Labels.Duration(Video.DurationSeconds)</span>
-        @if (_status == WatchStatus.Watching)
-        {
-            <span class="progress"><span style="width: @_percent%"></span></span>
-        }
-    </span>
-    <span class="title" title="@Video.Title">@Video.Title</span>
-    <span class="meta">
-        <time datetime="@Video.PublishedAt.ToString("O")">@KoreanTime.From(Video.PublishedAt).ToString("yyyy.MM.dd")</time>
-        @if (_status != WatchStatus.Unwatched)
-        {
-            <span class="status">@Labels.For(_status)</span>
-        }
-    </span>
-</a>
+<div class="card-box">
+    <a class="card @(_status == WatchStatus.Completed ? "completed" : null)" href="@Href">
+        <span class="thumb">
+            <img src="https://i.ytimg.com/vi/@Video.Id/hqdefault.jpg" alt="" loading="lazy" width="480" height="360" />
+            <span class="tags"><VideoTags Video="Video" /></span>
+            <span class="duration">@Labels.Duration(Video.DurationSeconds)</span>
+            @if (_status == WatchStatus.Watching)
+            {
+                <span class="progress"><span style="width: @_percent%"></span></span>
+            }
+        </span>
+        <span class="title" title="@Video.Title">@Video.Title</span>
+        <span class="meta">
+            <time datetime="@Video.PublishedAt.ToString("O")">@KoreanTime.From(Video.PublishedAt).ToString("yyyy.MM.dd")</time>
+            @if (_status != WatchStatus.Unwatched)
+            {
+                <span class="status">@Labels.For(_status)</span>
+            }
+        </span>
+    </a>
+    <FavoriteButton VideoId="@Video.Id" Class="card-star" />
+</div>
 
 @code {
     [Parameter, EditorRequired] public required Video Video { get; set; }

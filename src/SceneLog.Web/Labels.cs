@@ -54,6 +54,7 @@ public static class Labels
             filter.Category is { } category ? For(category) : null,
             filter.Type is { } type ? For(type) : null,
             filter.Source is { } source ? For(source) : null,
+            filter.FavoriteIds is null ? null : "즐겨찾기",
             filter.Search is "" ? null : $"'{filter.Search}' 검색",
         ];
         return string.Join(", ", parts.OfType<string>());

@@ -1,0 +1,29 @@
+@implements IDisposable
+@inject FavoriteStore Favorites
+
+<button type="button" class="@Class" aria-pressed="@(IsFavorite ? "true" : "false")"
+        aria-label="즐겨찾기" title="@(IsFavorite ? "즐겨찾기 해제" : "즐겨찾기 추가")"
+        @onclick="@(() => Favorites.Toggle(VideoId))">
+    <svg class="star" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+        <path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.9l-5.4 3 1.1-6.1L3.2 9.6l6.1-.8z" />
+    </svg>
+    @ChildContent
+</button>
+
+@code {
+    [Parameter, EditorRequired] public required string VideoId { get; set; }
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private bool IsFavorite => Favorites.Ids.Contains(VideoId);
+
+    protected override void OnInitialized() => Favorites.Changed += Refresh;
+
+    // 같은 영상이 최근 일주일과 전체 영상에 함께 보일 수 있다.
+    private void Refresh(string videoId)
+    {
+        if (videoId == VideoId) StateHasChanged();
+    }
+
+    public void Dispose() => Favorites.Changed -= Refresh;
+}

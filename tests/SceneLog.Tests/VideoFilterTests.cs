@@ -38,6 +38,13 @@ public class VideoFilterTests
         Assert.True((filter with { Category = VideoCategory.Vlog }).MatchesExceptCategory(Sample));
     }
 
+    [Fact]
+    public void 즐겨찾기만_볼_수_있다()
+    {
+        Assert.True(new VideoFilter { FavoriteIds = new HashSet<string> { "a" } }.Matches(Sample));
+        Assert.False(new VideoFilter { FavoriteIds = new HashSet<string>() }.Matches(Sample));
+    }
+
     [Theory]
     [InlineData("2026-12-18T15:00:00Z", true)] // 한국 시간 19일 0시
     [InlineData("2026-12-18T14:59:59Z", false)] // 한국 시간 18일 23시 59분
