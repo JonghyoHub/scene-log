@@ -10,6 +10,10 @@ public static class Releases
 
     public static IReadOnlyList<Release> All { get; } =
     [
+        new("1.5", new DateOnly(2026, 12, 26),
+        [
+            "지난 해 오늘 올라온 영상을 첫 화면의 \"n년 전 오늘\"에서 볼 수 있어요. 그날 올라온 영상이 없거나 조건을 고르면 나오지 않아요.",
+        ]),
         new("1.4", new DateOnly(2026, 12, 26),
         [
             "쇼츠를 세로 카드로 한 줄에 따로 모아 보여줘요. \"모두 보기\"를 누르면 쇼츠만 볼 수 있어요.",

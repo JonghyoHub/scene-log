@@ -218,7 +218,8 @@ h2 .count { margin-left: 4px; font-size: 16px; }
 
 /* 쇼츠는 세로 영상이라 썸네일 가운데만 보여준다. */
 .grid.shorts { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 24px 14px; }
-.strip .short { flex: none; width: 160px; scroll-snap-align: start; }
+.strip .card-box { flex: none; width: 240px; scroll-snap-align: start; }
+.strip .short { width: 160px; }
 .short .thumb { aspect-ratio: 9 / 16; }
 .short .title { font-size: 15px; }
 .back { margin: -6px 0 14px -4px; }
@@ -296,6 +297,7 @@ h2 .count { margin-left: 4px; font-size: 16px; }
 .tag-source { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tag.official { background: var(--brand); color: var(--on-light); font-weight: 600; }
 .tag.woni { background: var(--woni); color: var(--on-light); font-weight: 600; }
+.tag-label { background: var(--light); color: var(--on-light); font-weight: 600; }
 .duration { position: absolute; right: 8px; bottom: 8px; font-variant-numeric: tabular-nums; }
 
 .title {
@@ -700,6 +702,7 @@ footer { padding: 24px var(--gutter) 40px; color: var(--muted); font-size: 14px;
     .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px; }
     .tags { top: 6px; left: 6px; right: 6px; }
     .grid.shorts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 8px; }
+    .strip .card-box { width: 200px; }
     .strip .short { width: 128px; }
     .short .title { font-size: 14px; }
     .badge { top: 5px; right: 5px; width: 27px; height: 27px; }

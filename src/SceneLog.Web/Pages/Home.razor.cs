@@ -43,6 +43,10 @@ public sealed partial class Home
     /// <summary>한 줄로 따로 보여주는 쇼츠. 유형을 골랐으면 비어 있다.</summary>
     private IReadOnlyList<Video> _shorts = [];
 
+    /// <summary>조건을 고르면 찾는 데 방해되지 않게 숨긴다.</summary>
+    private IReadOnlyList<(Video Video, int YearsAgo)> _onThisDay = [];
+    private DateTimeOffset _today;
+
     /// <summary>보다 만 영상. 고른 조건과 상관없이 보여준다.</summary>
     private IReadOnlyList<Video> _watching = [];
     private BingeDialog? _bingeDialog;
@@ -250,6 +254,8 @@ public sealed partial class Home
         _all = filter.Type is null ? [.. matched.Where(v => v.Type != VideoType.Short)] : matched;
         _shorts = filter.Type is null ? [.. matched.Where(v => v.Type == VideoType.Short)] : [];
         _recent = [.. _all.Where(v => KoreanTime.IsRecent(v.PublishedAt, now))];
+        _today = KoreanTime.From(now);
+        _onThisDay = OnThisDay.Select(_visible, now);
         _watching = ContinueWatching.Select(_visible, Watches.Get);
     }
 

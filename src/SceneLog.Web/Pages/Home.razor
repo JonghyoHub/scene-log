@@ -185,6 +185,21 @@
             </VideoSection>
         }
 
+        @if (!HasFilter && _onThisDay.Count > 0)
+        {
+            <section aria-labelledby="on-this-day">
+                <header class="section-head">
+                    <h2 id="on-this-day">n년 전 오늘 <span class="count">@_today.ToString("M월 d일")</span></h2>
+                </header>
+                <div class="strip">
+                    @foreach (var (video, yearsAgo) in _onThisDay)
+                    {
+                        <VideoCard @key="video.Id" Video="video" Label="@($"{yearsAgo}년 전")" Href="@WatchUrl.For(Navigation, video.Id, new VideoList(State.Filter))" />
+                    }
+                </div>
+            </section>
+        }
+
         @if (_shorts.Count > 0)
         {
             <section aria-labelledby="shorts">

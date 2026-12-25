@@ -5,7 +5,16 @@
     <a class="card @StatusClass" href="@Href">
         <span class="thumb">
             <img src="https://i.ytimg.com/vi/@Video.Id/hqdefault.jpg" alt="" loading="lazy" width="480" height="360" />
-            <span class="tags"><VideoTags Video="Video" HideType="Portrait" /></span>
+            <span class="tags">
+                @if (Label is null)
+                {
+                    <VideoTags Video="Video" HideType="Portrait" />
+                }
+                else
+                {
+                    <span class="tag tag-label">@Label</span>
+                }
+            </span>
             @if (_status == WatchStatus.Completed)
             {
                 <span class="badge" aria-hidden="true">
@@ -45,6 +54,9 @@
 
     /// <summary>쇼츠만 모아 보여줄 때 쓰는 세로 카드.</summary>
     [Parameter] public bool Portrait { get; set; }
+
+    /// <summary>썸네일에 출처와 유형 대신 보여줄 글.</summary>
+    [Parameter] public string? Label { get; set; }
 
     private WatchStatus _status;
     private int _percent;
