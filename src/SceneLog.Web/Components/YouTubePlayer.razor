@@ -73,8 +73,8 @@
     }
 
     [JSInvokable]
-    public void OnPlayerProgress(string videoId, double positionSeconds, double durationSeconds, bool ended) =>
-        _ = OnProgress.InvokeAsync(new PlayerProgress(videoId, positionSeconds, durationSeconds, ended));
+    public void OnPlayerProgress(string videoId, double positionSeconds, double durationSeconds, bool ended, double playedSeconds) =>
+        _ = OnProgress.InvokeAsync(new PlayerProgress(videoId, positionSeconds, durationSeconds, ended, playedSeconds));
 
     [JSInvokable]
     public void OnPlayerError() => _ = OnError.InvokeAsync(PlayerError.VideoUnavailable);
@@ -96,7 +96,9 @@
         _self?.Dispose();
     }
 
-    public readonly record struct PlayerProgress(string VideoId, double PositionSeconds, double DurationSeconds, bool Ended);
+    /// <param name="PlayedSeconds">지난번에 알린 뒤로 실제로 재생한 시간.</param>
+    public readonly record struct PlayerProgress(
+        string VideoId, double PositionSeconds, double DurationSeconds, bool Ended, double PlayedSeconds);
 
     public enum PlayerError
     {

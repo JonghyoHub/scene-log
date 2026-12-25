@@ -12,6 +12,7 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<CatalogService>();
 builder.Services.AddScoped<BrowserStorage>();
 builder.Services.AddScoped<WatchStore>();
+builder.Services.AddScoped<PlayTimeStore>();
 builder.Services.AddScoped<FavoriteStore>();
 builder.Services.AddScoped<HiddenStore>();
 builder.Services.AddScoped<SettingsStore>();

@@ -108,6 +108,7 @@ public class SyncEntryTests
         {
             Watch = Watching(123.456789, 1, WatchRecord.Clear(Start.AddTicks(1234567))),
             Favorite = new VideoMark(true, Start.AddTicks(7654321)),
+            Played = PlayTime.Add(PlayTime.Add(null, "pc", 12.34, Start), "phone", 300, Start),
         };
         var page = new SyncPage("1:2", new() { ["abc"] = entry });
 

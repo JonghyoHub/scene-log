@@ -9,12 +9,14 @@ public sealed record SyncEntry
     public WatchRecord? Watch { get; init; }
     public VideoMark? Favorite { get; init; }
     public VideoMark? Hidden { get; init; }
+    public PlayTime? Played { get; init; }
 
     public static SyncEntry Merge(SyncEntry a, SyncEntry b) => new()
     {
         Watch = WatchRecord.Merge(a.Watch, b.Watch),
         Favorite = VideoMark.Merge(a.Favorite, b.Favorite),
         Hidden = VideoMark.Merge(a.Hidden, b.Hidden),
+        Played = PlayTime.Merge(a.Played, b.Played),
     };
 }
 

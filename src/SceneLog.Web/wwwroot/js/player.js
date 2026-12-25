@@ -1,6 +1,7 @@
 // 유튜브 플레이어를 만들고 재생 위치를 YouTubePlayer 컴포넌트에 알려준다.
 const reportInterval = 5000;
 const checkInterval = 250;
+const maxCheckGap = 2000;
 let api;
 
 function loadApi() {
@@ -25,6 +26,11 @@ export async function create(container, component, videoId, startSeconds, loop) 
     let lastPosition = 0;
     let lastReportedAt = 0;
 
+    // 실제로 재생한 시간. 아직 알리지 않은 초를 모아 둔다.
+    let played = 0;
+    let measuredAt = 0;
+    let measuredPosition = 0;
+
     // 플레이어가 대상 요소를 iframe으로 바꾸므로 Blazor가 관리하지 않는 요소를 넘긴다.
     const target = document.createElement('div');
     container.append(target);
@@ -41,7 +47,9 @@ export async function create(container, component, videoId, startSeconds, loop) 
             },
             onStateChange: ({ data }) => {
                 const wasPlaying = playing;
+                if (playing) measure(true);
                 playing = data === YT.PlayerState.PLAYING;
+                if (playing) startMeasuring();
                 if (data === YT.PlayerState.ENDED) {
                     lastPosition = 0;
                     if (loop) restart();
@@ -54,14 +62,35 @@ export async function create(container, component, videoId, startSeconds, loop) 
         },
     });
 
+    function startMeasuring() {
+        measuredAt = performance.now();
+        measuredPosition = player.getCurrentTime() || 0;
+    }
+
+    // 위치가 움직인 동안만 센다. 확인이 오래 밀렸으면 절전이나 광고일 수 있어 위치가 나아간 만큼까지만 믿는다.
+    function measure(force = false) {
+        const position = player.getCurrentTime() || 0;
+        if (position === measuredPosition && !force) return;
+        const elapsed = performance.now() - measuredAt;
+        const advanced = Math.max(position - measuredPosition, 0) * 1000 / (player.getPlaybackRate() || 1);
+        played += (elapsed <= maxCheckGap ? elapsed : Math.min(elapsed, advanced)) / 1000;
+        startMeasuring();
+    }
+
     // 페이지가 닫히기 전에 저장이 끝나도록 동기로 부른다.
     function report(ended = false) {
         lastReportedAt = Date.now();
-        component.invokeMethod('OnPlayerProgress', videoId, player.getCurrentTime() || 0, player.getDuration() || 0, ended);
+        if (playing) measure(true);
+        // 알리는 도중에 다음 영상으로 바뀔 수 있으므로 먼저 비운다.
+        const playedSeconds = played;
+        played = 0;
+        component.invokeMethod('OnPlayerProgress',
+            videoId, player.getCurrentTime() || 0, player.getDuration() || 0, ended, playedSeconds);
     }
 
+    // 버퍼링 중에 떠나도 그 전까지 본 시간은 남긴다.
     function reportIfPlaying() {
-        if (playing) report();
+        if (playing || played > 0) report();
     }
 
     function loadPending() {
@@ -77,6 +106,7 @@ export async function create(container, component, videoId, startSeconds, loop) 
     // 쇼츠는 끝나면 종료 신호 없이 처음부터 반복되기도 한다. 끝에서 처음으로 돌아간 것을 직접 알아챈다.
     function check() {
         if (!playing) return;
+        measure();
         const position = player.getCurrentTime() || 0;
         const duration = player.getDuration() || 0;
         const looped = duration > 0 && lastPosition > duration - 1 && position < Math.min(1, duration / 2);

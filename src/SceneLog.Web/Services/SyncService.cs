@@ -19,7 +19,7 @@ public enum SyncState
 /// </summary>
 public sealed class SyncService(
     IConfiguration configuration, IJSRuntime js, BrowserStorage storage, TimeProvider time,
-    WatchStore watches, FavoriteStore favorites, HiddenStore hidden)
+    WatchStore watches, PlayTimeStore playTimes, FavoriteStore favorites, HiddenStore hidden)
 {
     private const string EnabledKey = "scenelog.sync.enabled";
     private const string CursorKey = "scenelog.sync.cursor";
@@ -67,6 +67,7 @@ public sealed class SyncService(
         if (_started || !IsAvailable) return;
         _started = true;
         watches.Saved += id => MarkPending(id, WatchDelay);
+        playTimes.Saved += id => MarkPending(id, WatchDelay);
         favorites.Toggled += id => MarkPending(id, MarkDelay);
         hidden.Toggled += id => MarkPending(id, MarkDelay);
         if (storage.Get(EnabledKey) is null) return;
@@ -203,6 +204,7 @@ public sealed class SyncService(
 
         // 다른 탭에서 바뀐 기록 위에 합친다.
         watches.Reload();
+        playTimes.Reload();
         favorites.Reload();
         hidden.Reload();
         var received = false;
@@ -210,10 +212,11 @@ public sealed class SyncService(
         if (received) Received?.Invoke();
 
         // 처음에는 서버와 다른 기록을 모두 올리고, 그 뒤에는 바뀐 것만 올린다.
+        // 두 기기가 동시에 올리면 한쪽 기록이 서버에서 빠질 수 있어, 받은 것이 합친 결과와 다르면 다시 올린다.
         var pending = storage.ReadAll(PendingPrefix) ?? [];
         var changed = cursor is null
             ? AllVideoIds().Where(id => Local(id) != pulled.Videos.GetValueOrDefault(id))
-            : pending.Keys;
+            : pending.Keys.Union(pulled.Videos.Where(v => Local(v.Key) != v.Value).Select(v => v.Key));
         var outgoing = changed.ToDictionary(id => id, Local);
         if (outgoing.Count > 0)
         {
@@ -232,13 +235,14 @@ public sealed class SyncService(
     }
 
     private IEnumerable<string> AllVideoIds() =>
-        watches.Records.Keys.Union(favorites.Marks.Keys).Union(hidden.Marks.Keys);
+        watches.Records.Keys.Union(playTimes.Records.Keys).Union(favorites.Marks.Keys).Union(hidden.Marks.Keys);
 
     private SyncEntry Local(string videoId) => new()
     {
         Watch = watches.Records.GetValueOrDefault(videoId),
         Favorite = favorites.Marks.GetValueOrDefault(videoId),
         Hidden = hidden.Marks.GetValueOrDefault(videoId),
+        Played = playTimes.Records.GetValueOrDefault(videoId),
     };
 
     private bool Apply(string videoId, SyncEntry remote)
@@ -249,6 +253,7 @@ public sealed class SyncService(
         if (merged.Watch is { } watch && watch != local.Watch) watches.Apply(videoId, watch);
         if (merged.Favorite is { } favorite && favorite != local.Favorite) favorites.Apply(videoId, favorite);
         if (merged.Hidden is { } hide && hide != local.Hidden) hidden.Apply(videoId, hide);
+        if (merged.Played is { } played && played != local.Played) playTimes.Apply(videoId, played);
         return true;
     }
 

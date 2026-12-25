@@ -2,6 +2,7 @@
 @implements IAsyncDisposable
 @inject CatalogService Catalogs
 @inject WatchStore Watches
+@inject PlayTimeStore PlayTimes
 @inject FavoriteStore Favorites
 @inject HiddenStore Hidden
 @inject SettingsStore Settings
@@ -272,6 +273,7 @@ else
 
     private void SaveProgress(YouTubePlayer.PlayerProgress progress)
     {
+        PlayTimes.Add(progress.VideoId, progress.PlayedSeconds);
         Watches.Advance(progress.VideoId, progress.PositionSeconds, progress.DurationSeconds, progress.Ended);
         if (!progress.Ended || progress.VideoId != Id || IsLooping) return;
         _finished = _next is null;
