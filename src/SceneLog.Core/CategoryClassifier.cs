@@ -23,20 +23,24 @@ public static partial class CategoryClassifier
         if (Vlog().IsMatch(title)) categories.Add(VideoCategory.Vlog);
         if (Showcase().IsMatch(title)) categories.Add(VideoCategory.Showcase);
 
-        if (categories.Count == 0)
-        {
-            categories.Add(source switch
-            {
-                VideoSource.MusicShow => VideoCategory.MusicShow,
-                VideoSource.Variety => VideoCategory.Variety,
-                // 쇼츠와 라이브는 수가 많아 미분류에 넣으면 확인할 동영상이 묻힌다.
-                _ when type != VideoType.Video || Other().IsMatch(title) => VideoCategory.Other,
-                _ => VideoCategory.Uncategorized,
-            });
-        }
+        if (categories.Count == 0 && GetDefault(title, type, source) is { } fallback) categories.Add(fallback);
+        if (IsOfficialLive(type, source)) categories.Add(VideoCategory.Live);
 
         return [.. categories];
     }
+
+    private static bool IsOfficialLive(VideoType type, VideoSource source) =>
+        type == VideoType.Live && source == VideoSource.Official;
+
+    private static VideoCategory? GetDefault(string title, VideoType type, VideoSource source) => source switch
+    {
+        VideoSource.MusicShow => VideoCategory.MusicShow,
+        VideoSource.Variety => VideoCategory.Variety,
+        _ when IsOfficialLive(type, source) => null,
+        // 쇼츠와 라이브는 수가 많아 미분류에 넣으면 확인할 동영상이 묻힌다.
+        _ when type != VideoType.Video || Other().IsMatch(title) => VideoCategory.Other,
+        _ => VideoCategory.Uncategorized,
+    };
 
     [GeneratedRegex(@"\bM/?V\b|뮤직비디오", RegexOptions.IgnoreCase)]
     private static partial Regex MusicVideo();

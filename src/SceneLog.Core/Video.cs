@@ -18,14 +18,20 @@ public enum VideoSource
     Variety,
 }
 
+/// <summary>화면의 카테고리 칩도 이 순서로 보여준다.</summary>
 public enum VideoCategory
 {
+    /// <summary>공식 채널의 라이브. 다른 채널의 라이브는 넣지 않는다.</summary>
+    Live,
     MusicVideo,
     MusicShow,
     Fancam,
     Dance,
     Behind,
     Variety,
+
+    /// <summary>예능 시리즈 "나의연수아저씨".</summary>
+    NaYeonSu,
     Vlog,
     Showcase,
     Other,

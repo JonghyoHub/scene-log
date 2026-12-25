@@ -14,6 +14,22 @@
     { "name": "Re-log", "id": "PL7zZDePsdYwM8mxk2Wg0UciCR2l-qBiXS", "category": "vlog" }
   ],
 
+  // 영상이 더 늘지 않는 시리즈. 재생목록이 사라져도 수집이 멈추지 않게 영상 ID를 적어 둔다
+  "series": [
+    {
+      "name": "나의연수아저씨",
+      "source": "variety",
+      "categories": ["variety", "naYeonSu"],
+      "videoIds": [
+        "paJ8svJ1IoE", "LTmcHWbUcBw", "2S15hwuwMuA", "TuBlsrL8HDE", "fB0bjJB6f6Y",
+        "899JRmfaCx8", "zeGThcVvi-U", "2ej7jEBCJnQ", "YmG80DphBgE", "--QzVnSp-UI",
+        "RPP-Vvsnfo4", "CdCTblZ6TBs", "ALL7wNu1oV8", "w3PWN_xnLKU", "aFhYXNCn-g8",
+        "RAdzJewQUs0", "k3SHr4Cvkk0", "HamNe9Fntew", "RwQPrwx4GdQ", "OgzZei1v22M",
+        "r5B1ZUu3VrE", "vi-4XTy-Sl8", "FkzlNowaWOY", "0MDOY5m-Xa4", "6pMUeLI4hAM"
+      ]
+    }
+  ],
+
   // 자동으로 찾지 못한 영상. 예: { "id": "영상 ID", "source": "variety" }
   "extraVideos": [],
 

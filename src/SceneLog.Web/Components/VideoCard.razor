@@ -2,10 +2,20 @@
 @inject HiddenStore Hidden
 
 <div class="card-box">
-    <a class="card @(_status == WatchStatus.Completed ? "completed" : null)" href="@Href">
+    <a class="card @StatusClass" href="@Href">
         <span class="thumb">
             <img src="https://i.ytimg.com/vi/@Video.Id/hqdefault.jpg" alt="" loading="lazy" width="480" height="360" />
             <span class="tags"><VideoTags Video="Video" /></span>
+            @if (_status == WatchStatus.Completed)
+            {
+                <span class="badge" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M5.5 12.5l4.3 4.3 8.7-9.3" /></svg>
+                </span>
+            }
+            else if (_status == WatchStatus.Watching)
+            {
+                <span class="badge" style="--percent: @_percent%" aria-hidden="true"></span>
+            }
             <span class="duration">@Labels.Duration(Video.DurationSeconds)</span>
             @if (_status == WatchStatus.Watching)
             {
@@ -35,6 +45,13 @@
 
     private WatchStatus _status;
     private int _percent;
+
+    private string? StatusClass => _status switch
+    {
+        WatchStatus.Completed => "completed",
+        WatchStatus.Watching => "watching",
+        _ => null,
+    };
 
     protected override void OnParametersSet()
     {

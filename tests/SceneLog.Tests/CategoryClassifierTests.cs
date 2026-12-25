@@ -34,6 +34,16 @@ public class CategoryClassifierTests
         Assert.Equal([VideoCategory.Behind], Classify("RESCENE (리센느) 'With' MV Teaser Behind"));
     }
 
+    [Theory]
+    [InlineData(VideoSource.Official, "SHOWCASE LIVE", new[] { VideoCategory.Live, VideoCategory.Showcase })]
+    [InlineData(VideoSource.Official, "메라디오🍀☀️", new[] { VideoCategory.Live })]
+    [InlineData(VideoSource.Variety, "라디오 생방송", new[] { VideoCategory.Variety })]
+    [InlineData(VideoSource.Woni, "메라디오🍀☀️", new[] { VideoCategory.Other })]
+    public void 공식_채널의_라이브만_라이브에_넣는다(VideoSource source, string title, VideoCategory[] expected)
+    {
+        Assert.Equal(expected, CategoryClassifier.Classify(title, VideoType.Live, source, []));
+    }
+
     [Fact]
     public void 재생목록과_제목의_카테고리를_함께_붙인다()
     {
@@ -48,7 +58,7 @@ public class CategoryClassifierTests
     [InlineData(VideoSource.Variety, VideoType.Short, VideoCategory.Variety)]
     [InlineData(VideoSource.Official, VideoType.Video, VideoCategory.Uncategorized)]
     [InlineData(VideoSource.Official, VideoType.Short, VideoCategory.Other)]
-    [InlineData(VideoSource.Official, VideoType.Live, VideoCategory.Other)]
+    [InlineData(VideoSource.Official, VideoType.Live, VideoCategory.Live)]
     public void 맞는_규칙이_없으면_출처와_유형으로_정한다(VideoSource source, VideoType type, VideoCategory expected)
     {
         Assert.Equal([expected], CategoryClassifier.Classify("메라디오🍀☀️", type, source, []));

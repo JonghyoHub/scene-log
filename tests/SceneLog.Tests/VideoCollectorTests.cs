@@ -68,6 +68,24 @@ public class VideoCollectorTests
     }
 
     [Fact]
+    public async Task 시리즈는_적어_둔_영상을_추가하고_카테고리를_붙인다()
+    {
+        var config = _config with
+        {
+            Series = [new SeriesConfig("시리즈", VideoSource.Variety, [VideoCategory.Variety, VideoCategory.NaYeonSu], ["a", "x"])],
+        };
+        _youTube.Add("x", day: 4);
+
+        var videos = await CollectAsync(config);
+
+        var added = videos.Single(v => v.Id == "x");
+        Assert.Equal(VideoSource.Variety, added.Source);
+        Assert.Equal([VideoCategory.Variety, VideoCategory.NaYeonSu], added.Categories);
+        Assert.Equal(VideoSource.Official, videos.Single(v => v.Id == "a").Source);
+        Assert.Equal([VideoCategory.Behind, VideoCategory.Variety, VideoCategory.NaYeonSu], videos.Single(v => v.Id == "a").Categories);
+    }
+
+    [Fact]
     public async Task 예정이거나_진행_중인_라이브와_삭제된_영상은_뺀다()
     {
         _youTube.Videos["b"] = _youTube.Videos["b"] with { IsLiveOrUpcoming = true };

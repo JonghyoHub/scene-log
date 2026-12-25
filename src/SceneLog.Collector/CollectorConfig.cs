@@ -13,6 +13,9 @@ public sealed record CollectorConfig
     /// <summary>영상 추가나 카테고리 지정에 쓰는 재생목록.</summary>
     public IReadOnlyList<PlaylistConfig> Playlists { get; init; } = [];
 
+    /// <summary>영상이 더 늘지 않아 영상 ID를 고정해 둔 시리즈.</summary>
+    public IReadOnlyList<SeriesConfig> Series { get; init; } = [];
+
     /// <summary>자동으로 찾지 못해 직접 추가하는 영상.</summary>
     public IReadOnlyList<ExtraVideoConfig> ExtraVideos { get; init; } = [];
 
@@ -38,6 +41,9 @@ public sealed record ChannelConfig(string Name, string Id, VideoSource Source);
 
 /// <param name="Source">값이 있으면 목록의 영상을 추가하고, 없으면 이미 모은 영상의 카테고리에만 쓴다.</param>
 public sealed record PlaylistConfig(string Name, string Id, VideoCategory Category, VideoSource? Source = null);
+
+public sealed record SeriesConfig(
+    string Name, VideoSource Source, IReadOnlyList<VideoCategory> Categories, IReadOnlyList<string> VideoIds);
 
 public sealed record ExtraVideoConfig(string Id, VideoSource Source);
 

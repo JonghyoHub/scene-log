@@ -18,7 +18,7 @@ public sealed class VideoCollector(IYouTubeClient youTube, CollectorConfig confi
     {
         var sources = new Dictionary<string, VideoSource>();
         var types = new Dictionary<string, VideoType>();
-        var playlistCategories = new Dictionary<string, HashSet<VideoCategory>>();
+        var knownCategories = new Dictionary<string, HashSet<VideoCategory>>();
 
         // 먼저 등록된 출처가 남으므로 채널, 재생목록, 직접 추가 순서로 읽는다.
         foreach (var channel in config.Channels)
@@ -44,11 +44,16 @@ public sealed class VideoCollector(IYouTubeClient youTube, CollectorConfig confi
             foreach (var id in await GetRequiredPlaylistAsync(playlist.Name, playlist.Id, cancellationToken))
             {
                 if (playlist.Source is { } source) sources.TryAdd(id, source);
-                if (!playlistCategories.TryGetValue(id, out var categories))
-                {
-                    playlistCategories[id] = categories = [];
-                }
-                categories.Add(playlist.Category);
+                AddCategory(id, playlist.Category);
+            }
+        }
+
+        foreach (var series in config.Series)
+        {
+            foreach (var id in series.VideoIds)
+            {
+                sources.TryAdd(id, series.Source);
+                foreach (var category in series.Categories) AddCategory(id, category);
             }
         }
 
@@ -59,7 +64,7 @@ public sealed class VideoCollector(IYouTubeClient youTube, CollectorConfig confi
 
         var videos = details
             .Where(d => !d.IsLiveOrUpcoming)
-            .Select(d => ToVideo(d, sources[d.Id], types, playlistCategories))
+            .Select(d => ToVideo(d, sources[d.Id], types, knownCategories))
             .OrderByDescending(v => v.PublishedAt)
             .ThenBy(v => v.Id, StringComparer.Ordinal)
             .ToList();
@@ -71,6 +76,12 @@ public sealed class VideoCollector(IYouTubeClient youTube, CollectorConfig confi
             BannerUrl = official is null ? null : await youTube.GetBannerUrlAsync(official.Id, cancellationToken),
             Videos = videos,
         };
+
+        void AddCategory(string id, VideoCategory category)
+        {
+            if (!knownCategories.TryGetValue(id, out var categories)) knownCategories[id] = categories = [];
+            categories.Add(category);
+        }
     }
 
     /// <summary>
@@ -92,7 +103,7 @@ public sealed class VideoCollector(IYouTubeClient youTube, CollectorConfig confi
         VideoDetails details,
         VideoSource source,
         Dictionary<string, VideoType> types,
-        Dictionary<string, HashSet<VideoCategory>> playlistCategories)
+        Dictionary<string, HashSet<VideoCategory>> knownCategories)
     {
         var manual = config.Overrides.GetValueOrDefault(details.Id);
         var type = manual?.Type ?? (types.TryGetValue(details.Id, out var known) ? known : GuessType(details));
@@ -109,7 +120,7 @@ public sealed class VideoCollector(IYouTubeClient youTube, CollectorConfig confi
             Source = source,
             Categories = manual?.Categories
                 ?? CategoryClassifier.Classify(
-                    details.Title, type, source, playlistCategories.GetValueOrDefault(details.Id) ?? []),
+                    details.Title, type, source, knownCategories.GetValueOrDefault(details.Id) ?? []),
             Embeddable = details.Embeddable,
         };
     }
