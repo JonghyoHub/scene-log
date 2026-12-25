@@ -76,7 +76,8 @@ button, select { cursor: pointer; }
     background: var(--bg);
 }
 
-.top h1 { flex: none; font: 700 34px/1 Almendra, Georgia, serif; }
+.top h1, .brand { flex: none; font: 700 34px/1 Almendra, Georgia, serif; }
+.brand { text-decoration: none; }
 
 .search {
     width: min(100%, 360px);
@@ -101,16 +102,20 @@ main { padding: 8px var(--gutter) 48px; }
 
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 
-.chips button, .more, .notice button {
+.chips button, .more, .button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     flex: none;
     min-height: 40px;
     padding: 0 16px;
     border: 0;
     border-radius: 20px;
     background: var(--surface);
+    text-decoration: none;
 }
 
-.chips button:hover, .more:hover, .notice button:hover { background: var(--surface-hover); }
+.chips button:hover, .more:hover, .button:hover { background: var(--surface-hover); }
 .chips button[aria-pressed=true] { background: var(--light); color: var(--on-light); font-weight: 600; }
 .count { color: var(--muted); font-size: 0.875em; font-weight: 400; font-variant-numeric: tabular-nums; }
 .chips [aria-pressed=true] .count { color: inherit; }
@@ -185,12 +190,177 @@ h2 .count { margin-left: 4px; font-size: 16px; }
     overflow-wrap: anywhere;
 }
 
-.card time { margin-top: 4px; color: var(--muted); font-size: 14px; }
+.card .meta { display: flex; gap: 10px; margin-top: 4px; color: var(--muted); font-size: 14px; }
+.status { color: var(--light); }
+.completed img { opacity: 0.45; }
 
-.more { display: block; margin: 24px auto 0; padding: 0 24px; }
+.progress { position: absolute; inset: auto 0 0; height: 4px; background: rgb(27 36 41 / 0.7); }
+.progress span { display: block; height: 100%; background: var(--light); }
+
+.watch { width: min(100%, 1240px, (100dvh - 340px) * 16 / 9 + var(--gutter) * 2); margin: 0 auto; }
+
+.player {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    min-height: 200px;
+    overflow: hidden;
+    border-radius: 12px;
+    background: #000;
+}
+
+.player-frame { width: 100%; height: 100%; }
+.player iframe, .player img { display: block; width: 100%; height: 100%; border: 0; }
+.player img { object-fit: cover; opacity: 0.35; }
+
+.unavailable {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    padding: 16px;
+    text-align: center;
+}
+
+.button:disabled { opacity: 0.5; cursor: default; }
+.binge { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 18px; }
+.binge > span { margin-right: 4px; }
+.binge .check { margin: 0 0 0 8px; }
+.options { display: flex; flex-wrap: wrap; gap: 0 20px; }
+
+.queue { margin-top: 24px; }
+.queue h2 { margin-bottom: 12px; }
+
+.queue p { margin-top: 10px; color: var(--muted); }
+.neighbors { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+.neighbor {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 10px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--surface);
+    text-align: left;
+}
+
+.neighbor:hover { background: var(--surface-hover); }
+.neighbor.next { flex-direction: row-reverse; text-align: right; }
+.neighbor > span { flex: 1; }
+.neighbor img { flex: none; width: 112px; height: auto; border-radius: 8px; }
+.neighbor-label { display: block; color: var(--muted); font-size: 14px; }
+
+.neighbor-title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    font-weight: 600;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.portrait .neighbor img { display: none; }
+
+.button.primary:hover { background: #fff; }
+.button.primary { background: var(--light); color: var(--on-light); font-weight: 600; }
+
+.watch h1 { margin-top: 20px; font-size: 22px; line-height: 1.4; overflow-wrap: anywhere; }
+.watch .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 10px; color: var(--muted); font-size: 15px; }
+.watch .tag:not(.official, .woni) { background: var(--surface); color: var(--ink); }
+.resume { margin-top: 14px; }
+.link { padding: 4px; border: 0; background: none; text-decoration: underline; text-underline-offset: 3px; }
+.check { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; margin-top: 10px; cursor: pointer; }
+.check input { width: 18px; height: 18px; margin: 0; accent-color: var(--brand); }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.share-result { min-height: 1.5em; margin-top: 10px; color: var(--muted); }
+
+/* 쇼츠는 세로 화면으로 크게 보여준다. */
+.watch.portrait { width: min(100%, 960px); }
+.portrait .player { aspect-ratio: 9 / 16; width: min(100%, (100dvh - 110px) * 9 / 16); }
+
+@media (min-width: 800px) {
+    .watch.portrait { display: flex; gap: 32px; }
+    .portrait .player { flex: none; }
+    .portrait .info { flex: 1; }
+}
+
+@media (max-width: 799px) {
+    .portrait .player { width: min(100%, (100dvh - 260px) * 9 / 16); margin: 0 auto; }
+}
+
+/* 평소에는 없는 것처럼 두고, 전체 화면에서만 위아래로 스크롤하는 상자가 된다. */
+.stage, .panel { display: contents; }
+
+:root:has(.immersive) { overflow: hidden; }
+
+.immersive {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 3;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    background: #000;
+}
+
+.immersive .panel {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+}
+
+.immersive .player {
+    --ratio: 16 / 9;
+    flex: none;
+    width: min(100vw, (100dvh - 104px) * var(--ratio));
+    min-height: 0;
+    margin: 0;
+    aspect-ratio: var(--ratio);
+    border-radius: 0;
+}
+
+.portrait .immersive .player { --ratio: 9 / 16; }
+.peek img { width: min(100%, 60dvh); opacity: 0.6; }
+
+.stage-info {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    max-width: 640px;
+    min-height: 104px;
+    padding: 8px 16px max(8px, env(safe-area-inset-bottom));
+}
+
+.stage-info p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.stage-actions { display: flex; gap: 8px; }
+
+@media (pointer: coarse) {
+    .immersive { scroll-snap-type: y mandatory; }
+    .immersive .panel { scroll-snap-align: start; scroll-snap-stop: always; }
+}
+
+/* 가로로 넓은 화면에서는 영상을 높이에 꽉 채우고 버튼을 옆에 둔다. */
+@media (orientation: landscape) {
+    .portrait .immersive .panel { flex-direction: row; gap: 24px; }
+    .portrait .immersive .player { width: calc(100dvh * 9 / 16); }
+    .portrait .stage-info { width: 260px; }
+    .portrait .stage-info p { white-space: normal; }
+}
+
+.more { display: flex; margin: 24px auto 0; padding: 0 24px; }
 .empty { padding: 32px 0; color: var(--muted); }
 .notice { padding: 20vh var(--gutter); text-align: center; }
-.notice button { margin-top: 16px; }
+.notice .button { margin-top: 16px; }
 
 footer { padding: 24px var(--gutter) 40px; color: var(--muted); font-size: 14px; }
 
@@ -216,7 +386,7 @@ footer { padding: 24px var(--gutter) 40px; color: var(--muted); font-size: 14px;
 @media (max-width: 640px) {
     .banner { height: 38vw; }
     .banner .logo { top: 3vw; bottom: auto; width: 22vw; }
-    .top h1 { font-size: 28px; }
+    .top h1, .brand { font-size: 28px; }
     .chips {
         flex-wrap: nowrap;
         margin-inline: calc(var(--gutter) * -1);
@@ -231,6 +401,9 @@ footer { padding: 24px var(--gutter) 40px; color: var(--muted); font-size: 14px;
     .tags { top: 6px; left: 6px; right: 6px; }
     .tag, .duration { padding: 1px 6px; font-size: 12px; line-height: 18px; }
     .title { font-size: 15px; }
+    .binge > span { width: 100%; }
+    .neighbor img { display: none; }
+    .neighbor-title { font-size: 15px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

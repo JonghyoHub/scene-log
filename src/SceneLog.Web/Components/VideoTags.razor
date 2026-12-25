@@ -1,0 +1,13 @@
+<span class="tag tag-source @SourceClass">@Labels.SourceTag(Video)</span>
+<span class="tag">@Labels.For(Video.Type)</span>
+
+@code {
+    [Parameter, EditorRequired] public required Video Video { get; set; }
+
+    private string? SourceClass => Video.Source switch
+    {
+        VideoSource.Official => "official",
+        VideoSource.Woni => "woni",
+        _ => null,
+    };
+}

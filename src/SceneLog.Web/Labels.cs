@@ -38,6 +38,35 @@ public static class Labels
         _ => category.ToString(),
     };
 
+    public static string For(WatchStatus status) => status switch
+    {
+        WatchStatus.Unwatched => "미시청",
+        WatchStatus.Watching => "보는 중",
+        WatchStatus.Completed => "시청 완료",
+        _ => status.ToString(),
+    };
+
+    /// <summary>고른 조건을 "안무, 공식"처럼 한 줄로 적는다.</summary>
+    private static string For(VideoFilter filter)
+    {
+        string?[] parts =
+        [
+            filter.Category is { } category ? For(category) : null,
+            filter.Type is { } type ? For(type) : null,
+            filter.Source is { } source ? For(source) : null,
+            filter.Search is "" ? null : $"'{filter.Search}' 검색",
+        ];
+        return string.Join(", ", parts.OfType<string>());
+    }
+
+    /// <summary>영역, 고른 조건, 순서를 한 줄로 적는다.</summary>
+    public static string For(VideoList list)
+    {
+        var area = list.RecentOnly ? "최근 일주일" : "전체 영상";
+        var filter = list.Filter == new VideoFilter() ? "" : $", {For(list.Filter)}";
+        return $"{area}{filter}, {(list.OldestFirst ? "오래된순" : "최신순")}";
+    }
+
     /// <summary>공식과 원이 채널은 정해 둔 이름으로, 나머지는 채널 이름으로 표시한다.</summary>
     public static string SourceTag(Video video) =>
         video.Source is VideoSource.Official or VideoSource.Woni ? For(video.Source) : video.ChannelTitle;

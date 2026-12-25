@@ -1,23 +1,36 @@
-<a class="card" href="https://www.youtube.com/watch?v=@Video.Id" target="_blank" rel="noopener">
+@inject WatchStore Watches
+
+<a class="card @(_status == WatchStatus.Completed ? "completed" : null)" href="@Href">
     <span class="thumb">
         <img src="https://i.ytimg.com/vi/@Video.Id/hqdefault.jpg" alt="" loading="lazy" width="480" height="360" />
-        <span class="tags">
-            <span class="tag tag-source @SourceClass">@Labels.SourceTag(Video)</span>
-            <span class="tag">@Labels.For(Video.Type)</span>
-        </span>
+        <span class="tags"><VideoTags Video="Video" /></span>
         <span class="duration">@Labels.Duration(Video.DurationSeconds)</span>
+        @if (_status == WatchStatus.Watching)
+        {
+            <span class="progress"><span style="width: @_percent%"></span></span>
+        }
     </span>
     <span class="title" title="@Video.Title">@Video.Title</span>
-    <time datetime="@Video.PublishedAt.ToString("O")">@KoreanTime.From(Video.PublishedAt).ToString("yyyy.MM.dd")</time>
+    <span class="meta">
+        <time datetime="@Video.PublishedAt.ToString("O")">@KoreanTime.From(Video.PublishedAt).ToString("yyyy.MM.dd")</time>
+        @if (_status != WatchStatus.Unwatched)
+        {
+            <span class="status">@Labels.For(_status)</span>
+        }
+    </span>
 </a>
 
 @code {
     [Parameter, EditorRequired] public required Video Video { get; set; }
+    [Parameter, EditorRequired] public required string Href { get; set; }
 
-    private string? SourceClass => Video.Source switch
+    private WatchStatus _status;
+    private int _percent;
+
+    protected override void OnParametersSet()
     {
-        VideoSource.Official => "official",
-        VideoSource.Woni => "woni",
-        _ => null,
-    };
+        _status = Watches.GetStatus(Video.Id);
+        var position = Watches.Get(Video.Id)?.PositionSeconds ?? 0;
+        _percent = (int)Math.Clamp(position * 100 / Math.Max(Video.DurationSeconds, 1), 0, 100);
+    }
 }

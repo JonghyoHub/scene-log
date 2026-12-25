@@ -1,0 +1,44 @@
+using Microsoft.AspNetCore.Components;
+using SceneLog.Core;
+
+namespace SceneLog.Web.Services;
+
+/// <summary>어떤 목록이나 몰아보기에서 열었는지 주소에 담아, 새로고침해도 이전과 다음 영상이 유지되게 한다.</summary>
+public static class WatchUrl
+{
+    public static string For(NavigationManager navigation, string videoId, VideoList list) =>
+        Build(navigation, videoId, list, []);
+
+    public static string For(NavigationManager navigation, string videoId, Binge binge) =>
+        Build(navigation, videoId, binge.List, new()
+        {
+            ["binge"] = true,
+            ["shorts"] = TrueOrNone(binge.IncludeShorts),
+        });
+
+    public static VideoFilter ParseFilter(string? category, string? type, string? source, string? search) => new()
+    {
+        Category = ParseEnum<VideoCategory>(category),
+        Type = ParseEnum<VideoType>(type),
+        Source = ParseEnum<VideoSource>(source),
+        Search = search ?? "",
+    };
+
+    private static string Build(
+        NavigationManager navigation, string videoId, VideoList list, Dictionary<string, object?> query)
+    {
+        var filter = list.Filter;
+        query["recent"] = TrueOrNone(list.RecentOnly);
+        query["oldest"] = TrueOrNone(list.OldestFirst);
+        query["category"] = filter.Category?.ToString();
+        query["type"] = filter.Type?.ToString();
+        query["source"] = filter.Source?.ToString();
+        query["q"] = filter.Search is "" ? null : filter.Search;
+        return navigation.GetUriWithQueryParameters($"watch/{videoId}", query);
+    }
+
+    private static object? TrueOrNone(bool value) => value ? true : null;
+
+    private static T? ParseEnum<T>(string? text) where T : struct, Enum =>
+        Enum.TryParse<T>(text, out var value) ? value : null;
+}

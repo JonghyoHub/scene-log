@@ -3,12 +3,13 @@
         <h2 id="@Id">@Title <span class="count">@Videos.Count.ToString("N0")</span></h2>
         <label class="select">
             <span class="sr-only">@Title 정렬</span>
-            <select value="@(_oldestFirst ? "oldest" : "newest")" @onchange="ChangeSort">
+            <select value="@(OldestFirst ? "oldest" : "newest")" @onchange="ChangeSort">
                 <option value="newest">최신순</option>
                 <option value="oldest">오래된순</option>
             </select>
         </label>
     </header>
+    @Toolbar
 
     @if (Videos.Count == 0)
     {
@@ -19,7 +20,7 @@
         <div class="grid">
             @foreach (var video in Ordered.Take(Limit))
             {
-                <VideoCard @key="video.Id" Video="video" />
+                <VideoCard @key="video.Id" Video="video" Href="@LinkFor(video)" />
             }
         </div>
     }
@@ -34,17 +35,18 @@
     /// <summary>최신순으로 정렬된 영상.</summary>
     [Parameter, EditorRequired] public required IReadOnlyList<Video> Videos { get; set; }
 
+    /// <summary>카드를 눌렀을 때 열 주소.</summary>
+    [Parameter, EditorRequired] public required Func<Video, string> LinkFor { get; set; }
+
     [Parameter] public int Limit { get; set; } = int.MaxValue;
-    [Parameter] public EventCallback OnSortChanged { get; set; }
+    [Parameter] public bool OldestFirst { get; set; }
+    [Parameter] public EventCallback<bool> OldestFirstChanged { get; set; }
+    /// <summary>제목과 카드 사이에 놓는 것.</summary>
+    [Parameter] public RenderFragment? Toolbar { get; set; }
+
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
-    private bool _oldestFirst;
+    private IEnumerable<Video> Ordered => OldestFirst ? Videos.Reverse() : Videos;
 
-    private IEnumerable<Video> Ordered => _oldestFirst ? Videos.Reverse() : Videos;
-
-    private Task ChangeSort(ChangeEventArgs e)
-    {
-        _oldestFirst = e.Value as string == "oldest";
-        return OnSortChanged.InvokeAsync();
-    }
+    private Task ChangeSort(ChangeEventArgs e) => OldestFirstChanged.InvokeAsync(e.Value as string == "oldest");
 }

@@ -1,19 +1,15 @@
-using System.Net.Http.Json;
-using System.Text.Json;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Routing;
 using Microsoft.JSInterop;
 using SceneLog.Core;
+using SceneLog.Web.Services;
 
 namespace SceneLog.Web.Pages;
 
 public sealed partial class Home
 {
-    private const int RecentPreviewCount = 8;
-    private const int PageSize = 48;
-
     private VideoCatalog? _catalog;
     private bool _failed;
-    private VideoFilter _filter = new();
 
     private IReadOnlyList<VideoCategory> _categories = [];
     private IReadOnlyList<VideoSource> _sources = [];
@@ -22,56 +18,106 @@ public sealed partial class Home
 
     private IReadOnlyList<Video> _recent = [];
     private IReadOnlyList<Video> _all = [];
-    private int _recentLimit = RecentPreviewCount;
-    private int _allLimit = PageSize;
+    private int _recentBingeCount;
+    private int _allBingeCount;
 
     private ElementReference _sentinel;
     private DotNetObjectReference<Home>? _self;
     private IJSObjectReference? _module;
     private IJSObjectReference? _scroll;
+    private IDisposable? _leaving;
     private bool _listChanged;
 
-    private bool HasFilter => _filter != new VideoFilter();
+    private bool HasFilter => State.Filter != new VideoFilter();
 
-    protected override Task OnInitializedAsync() => LoadAsync();
+    protected override Task OnInitializedAsync()
+    {
+        _leaving = Navigation.RegisterLocationChangingHandler(RememberScroll);
+        return LoadAsync();
+    }
+
+    private ValueTask RememberScroll(LocationChangingContext context)
+    {
+        State.ScrollY = ((IJSInProcessRuntime)JS).GetValue<double>("scrollY");
+        return ValueTask.CompletedTask;
+    }
 
     private async Task LoadAsync()
     {
         _failed = false;
-        try
-        {
-            var catalog = await Http.GetFromJsonAsync("data/videos.json", CatalogJsonContext.Default.VideoCatalog)
-                ?? throw new JsonException("영상 목록이 비어 있습니다.");
-            _categories = [.. catalog.Videos.SelectMany(v => v.Categories).Distinct().Order()];
-            _sources = [.. catalog.Videos.Select(v => v.Source).Distinct().Order()];
-            _catalog = catalog;
-            Apply(_filter);
-        }
-        catch (Exception e) when (e is HttpRequestException or JsonException)
+        var catalog = await Catalogs.GetAsync();
+        if (catalog is null)
         {
             _failed = true;
+            return;
         }
+
+        Watches.Reload();
+        _categories = [.. catalog.Videos.SelectMany(v => v.Categories).Distinct().Order()];
+        _sources = [.. catalog.Videos.Select(v => v.Source).Distinct().Order()];
+        _catalog = catalog;
+        Filter();
+        _listChanged = true;
     }
 
     private void Apply(VideoFilter filter)
     {
-        _filter = filter;
+        State.Filter = filter;
         if (_catalog is null) return;
 
-        var candidates = _catalog.Videos.Where(filter.MatchesExceptCategory).ToList();
+        Filter();
+        State.RecentLimit = ListState.RecentPreviewCount;
+        ResetAllLimit();
+    }
+
+    private void Filter()
+    {
+        var filter = State.Filter;
+        var candidates = _catalog!.Videos.Where(filter.MatchesExceptCategory).ToList();
         _categoryTotal = candidates.Count;
         _categoryCounts = candidates.SelectMany(v => v.Categories).CountBy(c => c).ToDictionary();
 
         var now = DateTimeOffset.UtcNow;
         _all = [.. candidates.Where(filter.Matches)];
         _recent = [.. _all.Where(v => KoreanTime.IsRecent(v.PublishedAt, now))];
-        _recentLimit = RecentPreviewCount;
+        CountBinge();
+    }
+
+    private void CountBinge()
+    {
+        _recentBingeCount = Unwatched(CreateBinge(recentOnly: true, oldestFirst: true)).Count();
+        _allBingeCount = Unwatched(CreateBinge(recentOnly: false, oldestFirst: true)).Count();
+    }
+
+    private Binge CreateBinge(bool recentOnly, bool oldestFirst) =>
+        new(new VideoList(State.Filter, recentOnly, oldestFirst), Settings.BingeShorts);
+
+    private IEnumerable<Video> Unwatched(Binge binge) => binge.Remaining(
+        _catalog!.Videos, id => Watches.GetStatus(id) == WatchStatus.Completed, DateTimeOffset.UtcNow);
+
+    private void ChangeBingeShorts(bool include)
+    {
+        Settings.BingeShorts = include;
+        CountBinge();
+    }
+
+    private void StartBinge(bool recentOnly, bool oldestFirst)
+    {
+        var binge = CreateBinge(recentOnly, oldestFirst);
+        if (Unwatched(binge).FirstOrDefault() is not { } first) return;
+        History.Start();
+        Navigation.NavigateTo(WatchUrl.For(Navigation, first.Id, binge));
+    }
+
+    private void ChangeAllSort(bool oldestFirst)
+    {
+        State.AllOldestFirst = oldestFirst;
         ResetAllLimit();
     }
 
     private void ResetAllLimit()
     {
-        _allLimit = PageSize;
+        State.AllLimit = ListState.PageSize;
         _listChanged = true;
     }
 
@@ -82,6 +128,7 @@ public sealed partial class Home
 
         if (_self is null)
         {
+            await JS.InvokeVoidAsync("scrollTo", 0, State.ScrollY);
             _self = DotNetObjectReference.Create(this);
             _module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/infinite-scroll.js");
             _scroll = await _module.InvokeAsync<IJSObjectReference>("observe", _sentinel, _self);
@@ -96,10 +143,10 @@ public sealed partial class Home
     [JSInvokable]
     public bool LoadMore()
     {
-        if (_allLimit >= _all.Count) return false;
-        _allLimit += PageSize;
+        if (State.AllLimit >= _all.Count) return false;
+        State.AllLimit += ListState.PageSize;
         StateHasChanged();
-        return _allLimit < _all.Count;
+        return State.AllLimit < _all.Count;
     }
 
     private static string Pressed(bool value) => value ? "true" : "false";
@@ -109,6 +156,7 @@ public sealed partial class Home
 
     public async ValueTask DisposeAsync()
     {
+        _leaving?.Dispose();
         if (_scroll is not null)
         {
             await _scroll.InvokeVoidAsync("dispose");

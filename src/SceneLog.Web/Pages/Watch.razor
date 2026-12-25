@@ -1,0 +1,353 @@
+@page "/watch/{Id}"
+@implements IAsyncDisposable
+@inject CatalogService Catalogs
+@inject WatchStore Watches
+@inject SettingsStore Settings
+@inject BingeHistory History
+@inject TimeProvider Time
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+
+<PageTitle>@(_video?.Title ?? "영상") - SceneLog</PageTitle>
+
+<header class="top">
+    <a class="brand" href="">SceneLog</a>
+    <a class="button" href="">목록으로</a>
+</header>
+
+@if (_loading)
+{
+    <p class="notice" role="status">영상 정보를 불러오는 중이에요.</p>
+}
+else if (_video is null)
+{
+    <main class="notice">
+        <h1>@(_failed ? "영상 목록을 불러오지 못했어요" : "목록에 없는 영상이에요")</h1>
+        @if (_failed)
+        {
+            <button type="button" class="button" @onclick="LoadAsync">다시 시도</button>
+        }
+    </main>
+}
+else
+{
+    <main class="watch @(IsShort ? "portrait" : null)">
+        <div class="stage @(_immersive ? "immersive" : null)" @ref="_stage">
+            @if (_immersive && _previous is not null)
+            {
+                <div class="panel peek"><img src="https://i.ytimg.com/vi/@_previous.Id/hqdefault.jpg" alt="" /></div>
+            }
+            <div class="panel current">
+                <div class="player">
+                    @if (_unavailable)
+                    {
+                        <img src="https://i.ytimg.com/vi/@_video.Id/hqdefault.jpg" alt="" />
+                        <div class="unavailable">
+                            <p>이 영상은 여기서 재생할 수 없어요.</p>
+                            @if (_skipping)
+                            {
+                                <p>잠시 뒤 다음 영상으로 넘어가요.</p>
+                            }
+                            <a class="button primary" href="@YouTubeUrl" target="_blank" rel="noopener">유튜브에서 보기</a>
+                        </div>
+                    }
+                    else
+                    {
+                        <YouTubePlayer @ref="_player" VideoId="@_video.Id" StartSeconds="_resumeFrom"
+                                       Loop="IsLooping"
+                                       OnProgress="SaveProgress" OnError="HandleErrorAsync" />
+                    }
+                </div>
+                @if (_immersive)
+                {
+                    <div class="stage-info">
+                        <p>@_video.Title</p>
+                        <div class="stage-actions">
+                            <button type="button" class="button" disabled="@(_previous is null)" @onclick="PlayPrevious">이전</button>
+                            <button type="button" class="button" disabled="@(_next is null)" @onclick="PlayNext">다음</button>
+                            <button type="button" class="button" @onclick="LeaveImmersiveAsync">닫기</button>
+                        </div>
+                    </div>
+                }
+            </div>
+            @if (_immersive && _next is not null)
+            {
+                <div class="panel peek"><img src="https://i.ytimg.com/vi/@_next.Id/hqdefault.jpg" alt="" /></div>
+            }
+        </div>
+
+        <div class="info">
+            <h1>@_video.Title</h1>
+            <p class="meta">
+                <VideoTags Video="_video" />
+                <time datetime="@_video.PublishedAt.ToString("O")">@KoreanTime.From(_video.PublishedAt).ToString("yyyy.MM.dd")</time>
+                <span>@Labels.Duration(_video.DurationSeconds)</span>
+                <span class="status">@Labels.For(Status)</span>
+            </p>
+
+            @if (_resumeFrom > 0 && !_unavailable)
+            {
+                <p class="resume">
+                    @Labels.Duration((int)_resumeFrom)부터 이어서 재생했어요.
+                    <button type="button" class="link" @onclick="RestartAsync">처음부터 보기</button>
+                </p>
+            }
+
+            @if (_binge is null && !_unavailable)
+            {
+                <div class="options">
+                    @if (IsShort)
+                    {
+                        <label class="check">
+                            <input type="checkbox" @bind="Settings.LoopShorts" />
+                            쇼츠 반복 재생
+                        </label>
+                    }
+                    @if (!IsLooping)
+                    {
+                        <label class="check">
+                            <input type="checkbox" @bind="Settings.AutoNext" />
+                            끝나면 다음 영상 재생
+                        </label>
+                    }
+                </div>
+            }
+
+            <section class="queue" aria-label="이전과 다음 영상">
+                @if (_binge is not null)
+                {
+                    <h2>몰아보기 <span class="count">@Labels.For(_binge.List), 뒤에 @_remaining.ToString("N0")개 남음</span></h2>
+                }
+                <div class="neighbors">
+                    <NeighborButton Video="_previous" OnClick="PlayPrevious" />
+                    <NeighborButton Video="_next" IsNext OnClick="PlayNext" />
+                </div>
+                @if (_binge is not null && _next is null)
+                {
+                    <p role="status">@(_finished ? "마지막 영상까지 모두 재생했어요." : "이 영상이 마지막이에요.")</p>
+                }
+            </section>
+
+            <div class="actions">
+                @if (IsShort)
+                {
+                    <button type="button" class="button primary" @onclick="EnterImmersiveAsync">전체 화면</button>
+                }
+                @if (Status != WatchStatus.Completed)
+                {
+                    <button type="button" class="button" @onclick="@(() => Watches.MarkCompleted(_video.Id))">시청 완료로 표시</button>
+                }
+                @if (Status != WatchStatus.Unwatched)
+                {
+                    <button type="button" class="button" @onclick="@(() => Watches.MarkUnwatched(_video.Id))">미시청으로 표시</button>
+                }
+                <button type="button" class="button" @onclick="ShareAsync">공유</button>
+                <a class="button" href="@YouTubeUrl" target="_blank" rel="noopener">유튜브에서 보기</a>
+            </div>
+            <p class="share-result" role="status">@_shareMessage</p>
+        </div>
+    </main>
+}
+
+@code {
+    [Parameter] public required string Id { get; set; }
+
+    [SupplyParameterFromQuery(Name = "binge")] public bool IsBinge { get; set; }
+    [SupplyParameterFromQuery(Name = "category")] public string? Category { get; set; }
+    [SupplyParameterFromQuery(Name = "type")] public string? Type { get; set; }
+    [SupplyParameterFromQuery(Name = "source")] public string? Source { get; set; }
+    [SupplyParameterFromQuery(Name = "q")] public string? Search { get; set; }
+    [SupplyParameterFromQuery(Name = "shorts")] public bool IncludeShorts { get; set; }
+    [SupplyParameterFromQuery(Name = "recent")] public bool RecentOnly { get; set; }
+    [SupplyParameterFromQuery(Name = "oldest")] public bool OldestFirst { get; set; }
+
+    private Video? _video;
+    private Binge? _binge;
+    private VideoList _list = new(new VideoFilter());
+    private Video? _previous;
+    private Video? _next;
+    private int _remaining;
+    private bool _finished;
+    private bool _skipping;
+    private bool _openedAutomatically;
+    private bool _disposed;
+    private bool _loading;
+    private bool _failed;
+    private bool _unavailable;
+    private double _resumeFrom;
+    private string? _shareMessage;
+    private YouTubePlayer? _player;
+
+    private bool _immersive;
+    private string? _centeredId;
+    private ElementReference _stage;
+    private DotNetObjectReference<Watch>? _self;
+    private IJSObjectReference? _immersiveModule;
+    private IJSObjectReference? _immersiveView;
+
+    private string YouTubeUrl => $"https://www.youtube.com/watch?v={Id}";
+    private bool IsShort => _video is { Type: VideoType.Short };
+    private bool IsLooping => IsShort && _binge is null && Settings.LoopShorts;
+    private WatchStatus Status => Watches.GetStatus(Id);
+
+    protected override Task OnParametersSetAsync() => _video?.Id == Id ? Task.CompletedTask : LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        var catalog = await Catalogs.GetAsync();
+        _loading = false;
+        _failed = catalog is null;
+        _video = catalog?.Videos.FirstOrDefault(v => v.Id == Id);
+        _unavailable = _video is { Embeddable: false };
+        _shareMessage = null;
+
+        Watches.Reload();
+        // 쇼츠는 짧아서 늘 처음부터 재생한다.
+        _resumeFrom = IsShort ? 0 : Math.Floor(Watches.Get(Id)?.PositionSeconds ?? 0);
+
+        _binge = null;
+        _previous = _next = null;
+        _finished = _skipping = false;
+        if (_video is null) return;
+
+        var filter = WatchUrl.ParseFilter(Category, Type, Source, Search);
+        _list = new VideoList(filter, RecentOnly, OldestFirst);
+        var now = Time.GetUtcNow();
+        if (IsBinge)
+        {
+            _binge = new Binge(_list, IncludeShorts);
+            var remaining = _binge
+                .Remaining(catalog!.Videos, id => Watches.GetStatus(id) == WatchStatus.Completed, now, afterId: Id)
+                .ToList();
+            _remaining = remaining.Count;
+
+            // 이전 영상으로 돌아갔다가 다음을 누르면 이어 보던 순서를 그대로 따라간다.
+            History.Visit(Id);
+            _previous = Find(History.Before(Id));
+            _next = Find(History.After(Id)) ?? remaining.FirstOrDefault();
+        }
+        else
+        {
+            (_previous, _next) = _list.Neighbors(catalog!.Videos, Id, now);
+        }
+
+        if (_unavailable) _ = SkipIfAutomaticAsync();
+
+        Video? Find(string? id) => id is null ? null : catalog!.Videos.FirstOrDefault(v => v.Id == id);
+    }
+
+    private void SaveProgress(YouTubePlayer.PlayerProgress progress)
+    {
+        Watches.Advance(progress.VideoId, progress.PositionSeconds, progress.DurationSeconds, progress.Ended);
+        if (!progress.Ended || progress.VideoId != Id || IsLooping) return;
+        _finished = _next is null;
+        if (_binge is not null || Settings.AutoNext) Open(_next, automatically: true);
+    }
+
+    private Task HandleErrorAsync(YouTubePlayer.PlayerError error)
+    {
+        _unavailable = true;
+        return error == YouTubePlayer.PlayerError.VideoUnavailable ? SkipIfAutomaticAsync() : Task.CompletedTask;
+    }
+
+    /// <summary>직접 고른 영상이 아니면 재생할 수 없을 때 잠시 알린 뒤 다음으로 넘어간다.</summary>
+    private async Task SkipIfAutomaticAsync()
+    {
+        if (_next is null || (_binge is null && !_openedAutomatically)) return;
+
+        var failedId = Id;
+        if (_binge is not null) History.Remove(failedId);
+        _skipping = true;
+        StateHasChanged();
+        await Task.Delay(TimeSpan.FromSeconds(3));
+        if (!_disposed && Id == failedId) Open(_next, automatically: true);
+    }
+
+    private void PlayPrevious() => Open(_previous);
+
+    private void PlayNext()
+    {
+        // 몰아보기에서 직접 넘긴 영상은 다 본 것으로 친다.
+        if (_binge is not null) Watches.MarkCompleted(Id);
+        Open(_next);
+    }
+
+    private void Open(Video? video, bool automatically = false)
+    {
+        if (video is null) return;
+        _openedAutomatically = automatically;
+        var url = _binge is not null
+            ? WatchUrl.For(Navigation, video.Id, _binge)
+            : WatchUrl.For(Navigation, video.Id, _list);
+
+        // 뒤로 가기를 누르면 이전 영상이 아니라 목록으로 돌아가게 한다.
+        Navigation.NavigateTo(url, replace: true);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_immersiveView is null || _centeredId == Id) return;
+        _centeredId = Id;
+        await _immersiveView.InvokeVoidAsync("recenter");
+    }
+
+    private async Task EnterImmersiveAsync()
+    {
+        _immersive = true;
+        _centeredId = Id;
+        _self ??= DotNetObjectReference.Create(this);
+        _immersiveModule ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/immersive.js");
+        StateHasChanged();
+        await Task.Yield();
+        _immersiveView = await _immersiveModule.InvokeAsync<IJSObjectReference>("enter", _stage, _self);
+    }
+
+    private async Task LeaveImmersiveAsync()
+    {
+        _immersive = false;
+        if (_immersiveView is not { } view) return;
+        _immersiveView = null;
+        await view.InvokeVoidAsync("dispose");
+        await view.DisposeAsync();
+    }
+
+    [JSInvokable]
+    public void OnSwipe(bool toNext)
+    {
+        if (toNext) PlayNext();
+        else PlayPrevious();
+    }
+
+    [JSInvokable]
+    public async Task OnImmersiveClosed()
+    {
+        await LeaveImmersiveAsync();
+        StateHasChanged();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        await LeaveImmersiveAsync();
+        if (_immersiveModule is not null) await _immersiveModule.DisposeAsync();
+        _self?.Dispose();
+    }
+
+    private async Task RestartAsync()
+    {
+        _resumeFrom = 0;
+        if (_player is not null) await _player.RestartAsync();
+    }
+
+    private async Task ShareAsync()
+    {
+        await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/share.js");
+        _shareMessage = await module.InvokeAsync<string>("share", _video!.Title, $"https://youtu.be/{Id}") switch
+        {
+            "copied" => "유튜브 링크를 복사했어요.",
+            "failed" => "링크를 복사하지 못했어요. 유튜브에서 직접 복사해 주세요.",
+            _ => null,
+        };
+    }
+}
