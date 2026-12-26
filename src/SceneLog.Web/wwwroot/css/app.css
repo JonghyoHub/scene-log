@@ -659,7 +659,7 @@ footer { padding: 24px var(--gutter) 40px; color: var(--muted); font-size: 14px;
     background: linear-gradient(var(--brand), var(--brand)) no-repeat 0 / var(--blazor-load-percentage, 0%) var(--surface);
 }
 
-/* 설치한 앱을 열 때의 시작 화면(js/splash.js). 앱을 불러오는 동안에도 끊기지 않게 transform과 opacity만 움직인다.
+/* 앱이나 새 탭으로 열 때의 시작 화면(js/splash.js). 앱을 불러오는 동안에도 끊기지 않게 transform과 opacity만 움직인다.
    움직임이 끝난 모습을 기본으로 적고, 시작하는 모습은 @keyframes에 적는다. */
 #splash { position: fixed; inset: 0; z-index: 10; overflow: hidden; }
 .splash-back { position: absolute; inset: 0; background: var(--bg); }
@@ -773,6 +773,7 @@ footer { padding: 24px var(--gutter) 40px; color: var(--muted); font-size: 14px;
 .leaving :is(.splash-logo, .splash-name) { animation: splash-place .65s cubic-bezier(.5, 0, .15, 1) both, splash-hide .12s .78s forwards; }
 .leaving .fading { animation: splash-hide .4s both; }
 .leaving .splash-bar { visibility: hidden; }
+#splash.skipped { animation: splash-hide .25s both; }
 
 @keyframes splash-show { from { opacity: 0; } }
 @keyframes splash-hide { from { opacity: 1; } to { opacity: 0; } }

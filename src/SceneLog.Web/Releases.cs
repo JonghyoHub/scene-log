@@ -10,6 +10,10 @@ public static class Releases
 
     public static IReadOnlyList<Release> All { get; } =
     [
+        new("1.8", new DateOnly(2026, 12, 26),
+        [
+            "움직이는 시작 화면이 웹에서도 새 탭으로 열 때마다 나와요. 화면을 누르면 건너뛰어요.",
+        ]),
         new("1.7", new DateOnly(2026, 12, 26),
         [
             "휴대폰 홈 화면에 앱으로 설치할 수 있어요. 안드로이드 크롬 메뉴의 \"홈 화면에 추가\"에서 설치해요.",

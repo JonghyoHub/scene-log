@@ -33,6 +33,9 @@ var watching = catalog.GetProperty("videos").EnumerateArray()
 var records = string.Concat(watching.Select(id =>
     $"localStorage.setItem('scenelog.watch.{id}', '{{\"positionSeconds\":60,\"completed\":false,\"updatedAt\":\"{DateTimeOffset.UtcNow:O}\"}}');"));
 
+// 시작 화면이 목록을 가리지 않게 이미 본 것으로 해 둔다.
+records += "sessionStorage.setItem('scenelog.splash', '1');";
+
 var problems = 0;
 foreach (var (width, height) in sizes)
 {

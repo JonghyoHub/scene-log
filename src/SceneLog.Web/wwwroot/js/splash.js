@@ -1,14 +1,13 @@
-// 설치한 앱을 열 때만 시작 화면을 보여준다. 첫 화면이 그려지기 전에 덮어야 해서 모듈이 아닌 일반 스크립트로 부른다.
+// 앱이나 새 탭으로 첫 화면을 열 때 시작 화면을 보여준다. 첫 화면이 그려지기 전에 덮어야 해서 모듈이 아닌 일반 스크립트로 부른다.
 (() => {
     const isReduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const introTime = isReduced ? 1500 : 3700;
     const exitTime = isReduced ? 0 : 900;
     const maxWait = 15000;
-    const isApp = matchMedia('(display-mode: standalone)').matches;
-    // 영상 주소로 바로 열면 플레이어를 가리게 되므로 첫 화면에서만 쓴다.
-    const isHome = location.pathname === new URL(document.baseURI).pathname;
-    // 새로고침할 때는 다시 보여주지 않는다.
-    if (!isApp || !isHome || sessionStorage.getItem('scenelog.splash')) return;
+    // 영상 주소로 바로 열면 플레이어를 가리게 되므로 첫 화면에서만 쓴다. 조건이 담긴 주소는 결과를 바로 보여준다.
+    const isHome = location.pathname === new URL(document.baseURI).pathname && !location.search;
+    // 탭마다 따로 남는 값이라 새로고침할 때는 다시 나오지 않는다.
+    if (!isHome || sessionStorage.getItem('scenelog.splash')) return;
     sessionStorage.setItem('scenelog.splash', '1');
 
     // 지난 활동의 로고. 가운데에 차례로 나온 뒤 활동 색을 입고 x, y로 물러나 width 크기로 남는다.
@@ -136,4 +135,11 @@
         clearInterval(timer);
         leave();
     }, 50);
+
+    // 누르면 기다리지 않고 건너뛴다.
+    splash.addEventListener('click', () => {
+        clearInterval(timer);
+        splash.classList.add('skipped');
+        setTimeout(() => splash.remove(), isReduced ? 0 : 250);
+    }, { once: true });
 })();
