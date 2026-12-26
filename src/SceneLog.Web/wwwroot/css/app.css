@@ -660,7 +660,8 @@ footer { padding: 24px var(--gutter) 40px; color: var(--muted); font-size: 14px;
 }
 
 /* 앱이나 새 탭으로 열 때의 시작 화면(js/splash.js). 앱을 불러오는 동안에도 끊기지 않게 transform과 opacity만 움직인다.
-   움직임이 끝난 모습을 기본으로 적고, 시작하는 모습은 @keyframes에 적는다. */
+   움직임이 끝난 모습을 기본으로 적고, 시작하는 모습은 @keyframes에 적는다.
+   한 요소의 같은 속성에 움직임을 둘 이상 걸면 앱을 불러오는 동안 멈추므로, 겹칠 때는 요소를 나눈다. */
 #splash { position: fixed; inset: 0; z-index: 10; overflow: hidden; }
 .splash-back { position: absolute; inset: 0; background: var(--bg); }
 .splash-stage, .splash-stage :is(div, svg, canvas) { position: absolute; }
@@ -705,6 +706,7 @@ footer { padding: 24px var(--gutter) 40px; color: var(--muted); font-size: 14px;
 }
 
 .splash-haze.last { opacity: .85; }
+.splash-burst { transform-origin: 0 -40px; opacity: .8; }
 .splash-drop { width: var(--size); height: var(--size); border-radius: 50%; background: #fff; opacity: 0; }
 
 .splash-era { left: 0; transform: var(--rest); opacity: .9; }
@@ -742,35 +744,30 @@ footer { padding: 24px var(--gutter) 40px; color: var(--muted); font-size: 14px;
 .playing .splash-press { animation: splash-press .28s .56s 2 both; }
 .playing .splash-drop { animation: splash-spray .7s var(--delay) cubic-bezier(.1, .7, .4, 1) both; }
 
-/* 앞의 색과 로고가 옅어지는 만큼 다음 것이 같은 자리에서 짙어진다. */
+/* 앞의 색이 옅어지는 만큼 다음 색이 짙어진다. 로고는 앞 로고와 같은 자리에서 겹쳐 피어나고, 앞 로고는 천천히 출발해 퍼진다. */
 .playing .splash-liquid { animation: splash-pass calc(var(--interval) * 2) var(--delay) linear both; }
 .playing .splash-haze { animation: splash-pass calc(var(--interval) * 2) var(--delay) linear both; }
 
-.playing .splash-haze.first {
-    animation:
-        splash-burst .7s var(--delay) cubic-bezier(.1, .7, .4, 1) both,
-        splash-hide var(--interval) calc(var(--delay) + var(--interval)) linear forwards;
-}
+.playing .splash-burst { animation: splash-burst .7s var(--delay) cubic-bezier(.1, .7, .4, 1) both; }
+.playing .splash-haze.first { animation: splash-hide var(--interval) calc(var(--delay) + var(--interval)) linear both; }
 
 .playing .splash-haze.last { animation: splash-show var(--interval) var(--delay) linear both; }
 
-.playing .splash-era {
-    animation:
-        splash-appear calc(var(--interval) * .75) var(--delay) linear both,
-        splash-rest .8s calc(var(--delay) + var(--interval)) cubic-bezier(.45, 0, .2, 1) forwards;
-}
+.playing .splash-era { animation: splash-rest .85s calc(var(--delay) + var(--interval)) cubic-bezier(.6, 0, .2, 1) both; }
+.playing .splash-appear { animation: splash-appear .34s var(--delay) cubic-bezier(.3, 0, .3, 1) both; }
 
 .playing .splash-float { animation: splash-float var(--time) calc(var(--delay) + var(--interval)) ease-in-out infinite alternate; }
-.playing .splash-plain { animation: splash-hide .6s calc(var(--delay) + var(--interval) + .1s) linear backwards; }
-.playing .splash-tint { animation: splash-show .6s calc(var(--delay) + var(--interval) + .1s) linear both; }
+.playing .splash-plain { animation: splash-hide .3s calc(var(--delay) + var(--interval) + .2s) linear backwards; }
+.playing .splash-tint { animation: splash-show .35s calc(var(--delay) + var(--interval)) linear both; }
 .playing .splash-logo { animation: splash-settle .7s var(--delay) cubic-bezier(.2, .6, .2, 1) both; }
 .playing .splash-name { animation: splash-rise .5s var(--delay) cubic-bezier(.2, .8, .2, 1) both; }
 
-/* 향은 위로 걷히고 두 이름은 첫 화면의 제자리로 간다. */
+/* 퍼져 있던 로고가 먼저 사라진 뒤 두 이름이 첫 화면의 제자리로 간다. 향은 위로 걷힌다. */
+.leaving .splash-eras { animation: splash-hide .2s ease-out both; }
 .leaving .splash-air { animation: splash-lift .8s ease-in both; }
 .leaving .splash-flask { animation: splash-drop .4s cubic-bezier(.5, 0, .9, .5) both; }
 .leaving .splash-back { animation: splash-hide .35s .4s ease-in both; }
-.leaving :is(.splash-logo, .splash-name) { animation: splash-place .65s cubic-bezier(.5, 0, .15, 1) both, splash-hide .12s .78s forwards; }
+.leaving :is(.splash-logo, .splash-name) { animation: splash-place .47s .18s cubic-bezier(.5, 0, .15, 1) both, splash-hide .12s .78s forwards; }
 .leaving .fading { animation: splash-hide .4s both; }
 .leaving .splash-bar { visibility: hidden; }
 #splash.skipped { animation: splash-hide .25s both; }
@@ -787,12 +784,12 @@ footer { padding: 24px var(--gutter) 40px; color: var(--muted); font-size: 14px;
     to { opacity: 0; transform: var(--to) scale(.4); }
 }
 
-@keyframes splash-burst { from { opacity: 0; transform: translateY(190px) scale(.1); } to { opacity: .8; } }
+@keyframes splash-burst { from { opacity: 0; transform: translateY(190px) scale(.1); } }
 @keyframes splash-pass { 50% { opacity: .8; } }
-@keyframes splash-appear { from { opacity: 0; transform: translateY(11px) scale(.97); } 57% { opacity: 1; } to { opacity: 1; transform: none; } }
-@keyframes splash-rest { from { opacity: 1; transform: none; } 35% { opacity: .4; } to { opacity: .9; transform: var(--rest); } }
+@keyframes splash-appear { from { opacity: 0; transform: scale(.86); } }
+@keyframes splash-rest { from { opacity: 1; transform: none; } 30% { opacity: .65; } to { opacity: .9; transform: var(--rest); } }
 @keyframes splash-float { to { transform: translate(calc(var(--sway) * .5), var(--sway)) rotate(2deg); } }
-@keyframes splash-settle { from { opacity: 0; transform: translate(24px, 19px) scale(.84); } 45% { opacity: 1; } }
+@keyframes splash-settle { from { opacity: 0; transform: translate(24px, 8px) scale(.84); } 45% { opacity: 1; } }
 @keyframes splash-rise { from { opacity: 0; transform: translate(-50%, 22px); } }
 @keyframes splash-lift { 25% { opacity: 1; } to { opacity: 0; transform: translateY(-170px); } }
 @keyframes splash-drop { to { opacity: 0; transform: translateY(120px); } }

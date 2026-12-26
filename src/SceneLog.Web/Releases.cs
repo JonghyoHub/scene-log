@@ -10,6 +10,10 @@ public static class Releases
 
     public static IReadOnlyList<Release> All { get; } =
     [
+        new("1.9", new DateOnly(2026, 12, 26),
+        [
+            "시작 화면에서 로고가 바뀔 때 끊기던 문제를 고치고, 앞 로고와 겹쳤다가 퍼지도록 다듬었어요. 퍼진 로고는 첫 화면으로 넘어가기 전에 먼저 사라져요.",
+        ]),
         new("1.8", new DateOnly(2026, 12, 26),
         [
             "움직이는 시작 화면이 웹에서도 새 탭으로 열 때마다 나와요. 화면을 누르면 건너뛰어요.",

@@ -33,8 +33,10 @@
 
     const era = ({ id, size, tint, x, y, turn, width }, i) => `
         <div class="splash-era" style="top: ${logoY}px; --delay: ${firstLogo + i * interval}s; --rest: translate(${x}px, ${y - logoY}px) scale(${width / size}) rotate(${turn}deg)">
-            <div class="splash-float" style="width: ${size}px; --sway: ${i % 2 ? -9 : 9}px; --time: ${2.6 + i * 0.23}s">
-                ${logo(id, '', 'splash-plain')}${logo(id, `color: ${tint}`, 'splash-tint')}
+            <div class="splash-appear">
+                <div class="splash-float" style="width: ${size}px; --sway: ${i % 2 ? -9 : 9}px; --time: ${2.6 + i * 0.23}s">
+                    ${logo(id, '', 'splash-plain')}${logo(id, `color: ${tint}`, 'splash-tint')}
+                </div>
             </div>
         </div>`;
 
@@ -53,9 +55,10 @@
         <div class="splash-back"></div>
         <div class="splash-stage">
             <div class="splash-air">
-                ${eras.map((e, i) => haze(e.haze, i, i ? '' : 'first')).join('')}${haze('#8da8b1', eras.length, 'last')}
+                <div class="splash-burst" style="--delay: ${firstLogo}s">${haze(eras[0].haze, 0, 'first')}</div>
+                ${eras.slice(1).map((e, i) => haze(e.haze, i + 1, '')).join('')}${haze('#8da8b1', eras.length, 'last')}
                 ${drops(0.64, 150)}${drops(0.92, 165)}
-                ${eras.map(era).join('')}
+                <div class="splash-eras">${eras.map(era).join('')}</div>
             </div>
             <div class="splash-logo" style="--delay: ${lastLogo}s">${logo('pulse')}</div>
             <p class="splash-name" style="--delay: ${lastLogo + 0.3}s">SceneLog</p>
