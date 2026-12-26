@@ -10,6 +10,10 @@ public static class Releases
 
     public static IReadOnlyList<Release> All { get; } =
     [
+        new("1.10", new DateOnly(2026, 12, 26),
+        [
+            "공식 채널에 새 영상이 올라오면 휴대폰으로 알려줘요. 동기화에 로그인한 뒤 관리 화면에서 기기마다 켤 수 있어요.",
+        ]),
         new("1.9", new DateOnly(2026, 12, 26),
         [
             "시작 화면에서 로고가 바뀔 때 끊기던 문제를 고치고, 앞 로고와 겹쳤다가 퍼지도록 다듬었어요. 퍼진 로고는 첫 화면으로 넘어가기 전에 먼저 사라져요.",

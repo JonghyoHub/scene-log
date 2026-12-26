@@ -42,6 +42,13 @@ dotnet run tools/screens.cs
 - 규칙을 고치면 Firebase 콘솔의 Firestore 규칙에도 똑같이 붙여 넣습니다.
 - 사용자를 추가하려면 콘솔에서 `allowed` 컬렉션에 소문자 이메일을 문서 ID로 하는 문서를 만듭니다.
 
+## 새 영상 알림
+
+공식 채널에 새 영상이 올라오면 배포가 끝난 뒤 Firebase Cloud Messaging으로 알립니다. 알림은 동기화에 로그인한 뒤 관리 화면에서 기기마다 켭니다. `appsettings.json`의 `AppId`, `MessagingSenderId`, `VapidKey` 중 하나라도 비어 있으면 알림 기능이 나오지 않습니다.
+
+- **발송 권한**: Firebase 서비스 계정 키(JSON)를 저장소의 Actions 비밀 값 `FIREBASE_SERVICE_ACCOUNT`에 넣습니다. 없으면 발송을 건너뜁니다.
+- **시험**: Actions의 "알림 시험"을 실행하면 알림을 켠 모든 기기에 시험 알림을 보냅니다.
+
 ## 운영
 
 - **버전 기록**: 새 버전을 낼 때 `src/SceneLog.Web/Releases.cs` 맨 위에 추가합니다. 첫 화면의 버전 표기도 여기서 읽습니다.

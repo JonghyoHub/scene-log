@@ -1,8 +1,9 @@
 // Firebase 로그인과 기록 저장을 SyncService에 이어준다. 동기화를 쓸 때만 불러온다.
 const sdk = 'https://www.gstatic.com/firebasejs/13.5.1';
 const batchLimit = 200;
+const deviceKey = 'scenelog.notification.device';
 
-export async function connect(config, component) {
+export async function connect({ vapidKey, ...config }, component) {
     const [{ initializeApp }, auth, store] = await Promise.all([
         import(`${sdk}/firebase-app.js`),
         import(`${sdk}/firebase-auth.js`),
@@ -23,7 +24,60 @@ export async function connect(config, component) {
         return store.collection(db, 'users', session.currentUser.uid, 'videos');
     }
 
+    // 알림을 켠 기기는 사용자 아래에 하나씩 적어 두고, 수집기가 이 목록으로 알림을 보낸다.
+    function devices() {
+        return store.collection(db, 'users', session.currentUser.uid, 'devices');
+    }
+
+    async function messaging() {
+        const module = await import(`${sdk}/firebase-messaging.js`);
+        if (!('PushManager' in window) || !await module.isSupported()) throw new Error('notification-unsupported');
+        return { ...module, instance: module.getMessaging(app) };
+    }
+
+    async function registerDevice() {
+        if (!session.currentUser) throw new Error('signed-out');
+        const { getToken, instance } = await messaging();
+        await navigator.serviceWorker.register(new URL('notification-worker.js', document.baseURI));
+        const token = await getToken(instance, {
+            vapidKey,
+            serviceWorkerRegistration: await navigator.serviceWorker.ready,
+        });
+        const id = localStorage.getItem(deviceKey) ?? crypto.randomUUID();
+        await store.setDoc(store.doc(devices(), id), { token, updatedAt: store.serverTimestamp() });
+        localStorage.setItem(deviceKey, id);
+    }
+
+    async function forgetDevice() {
+        const id = localStorage.getItem(deviceKey);
+        if (!id) return;
+        localStorage.removeItem(deviceKey);
+        // 서버에서 지우지 못해도 토큰을 없애면 더는 오지 않고, 다음 발송 때 서버에서도 지워진다.
+        const results = await Promise.allSettled([
+            session.currentUser ? store.deleteDoc(store.doc(devices(), id)) : null,
+            messaging().then(({ deleteToken, instance }) => deleteToken(instance)),
+        ]);
+        if (results.every(result => result.status === 'rejected')) {
+            localStorage.setItem(deviceKey, id);
+            throw results[0].reason;
+        }
+    }
+
     return {
+        // 권한 창은 버튼을 누른 직후에만 열 수 있으므로 다른 일보다 먼저 묻는다.
+        startNotifying: () => withCode(async () => {
+            if (!('Notification' in window)) throw new Error('notification-unsupported');
+            if (await Notification.requestPermission() !== 'granted') throw new Error('notification-denied');
+            await registerDevice();
+        }),
+
+        stopNotifying: () => withCode(forgetDevice),
+
+        // 브라우저가 토큰을 바꿀 수 있어 앱을 열 때마다 다시 적는다. 권한을 거뒀으면 끈 것으로 본다.
+        refreshNotifying: () => withCode(async () => {
+            await (Notification.permission === 'granted' ? registerDevice() : forgetDevice());
+        }),
+
         email: () => session.currentUser?.email ?? null,
 
         signIn: () => withCode(async () => {
@@ -32,7 +86,10 @@ export async function connect(config, component) {
             await auth.signInWithPopup(session, provider);
         }),
 
-        signOut: () => withCode(() => auth.signOut(session)),
+        signOut: () => withCode(async () => {
+            await forgetDevice().catch(() => { });
+            await auth.signOut(session);
+        }),
 
         pull: cursor => withCode(async () => {
             const order = store.orderBy('syncedAt');
@@ -62,12 +119,14 @@ export async function connect(config, component) {
         }),
 
         removeAll: () => withCode(async () => {
-            while (true) {
-                const { docs } = await store.getDocs(store.query(videos(), store.limit(batchLimit)));
-                if (docs.length === 0) return;
-                const batch = store.writeBatch(db);
-                for (const doc of docs) batch.delete(doc.ref);
-                await batch.commit();
+            for (const records of [videos(), devices()]) {
+                while (true) {
+                    const { docs } = await store.getDocs(store.query(records, store.limit(batchLimit)));
+                    if (docs.length === 0) break;
+                    const batch = store.writeBatch(db);
+                    for (const doc of docs) batch.delete(doc.ref);
+                    await batch.commit();
+                }
             }
         }),
     };

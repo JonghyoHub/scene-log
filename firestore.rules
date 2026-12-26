@@ -11,5 +11,10 @@ service cloud.firestore {
     match /users/{userId}/videos/{videoId} {
       allow read, write: if request.auth != null && request.auth.uid == userId && isAllowed();
     }
+
+    // 새 영상 알림을 켠 기기. 보내는 쪽은 서비스 계정이라 이 규칙을 거치지 않는다.
+    match /users/{userId}/devices/{deviceId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId && isAllowed();
+    }
   }
 }

@@ -1,0 +1,39 @@
+@implements IDisposable
+@inject SyncService Sync
+
+@if (Sync.CanNotify)
+{
+    <section aria-labelledby="notifications">
+        <h2 id="notifications">새 영상 알림</h2>
+        <p class="hint">공식 채널에 새 영상이 올라오면 이 기기로 알려요. 2시간마다 확인해서 조금 늦게 올 수 있어요.</p>
+        @if (!Sync.IsSignedIn)
+        {
+            <p>동기화에 로그인하면 켤 수 있어요.</p>
+        }
+        else
+        {
+            <button type="button" class="button" disabled="@_busy" @onclick="ToggleAsync">
+                @(Sync.IsNotifying ? "알림 끄기" : "알림 켜기")
+            </button>
+        }
+        @if (Sync.NotificationMessage is not null)
+        {
+            <p class="warning" role="status">@Sync.NotificationMessage</p>
+        }
+    </section>
+}
+
+@code {
+    private bool _busy;
+
+    protected override void OnInitialized() => Sync.StateChanged += StateHasChanged;
+
+    private async Task ToggleAsync()
+    {
+        _busy = true;
+        await Sync.SetNotifyingAsync(!Sync.IsNotifying);
+        _busy = false;
+    }
+
+    public void Dispose() => Sync.StateChanged -= StateHasChanged;
+}

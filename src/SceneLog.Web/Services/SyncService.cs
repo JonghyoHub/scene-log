@@ -25,6 +25,9 @@ public sealed class SyncService(
     private const string CursorKey = "scenelog.sync.cursor";
     private const string PendingPrefix = "scenelog.sync.pending.";
 
+    // 값은 sync.js가 쓰고 여기서는 있는지만 본다.
+    private const string DeviceKey = "scenelog.notification.device";
+
     // 재생 중에는 5초마다 기록이 바뀌므로 모아서 올린다.
     private static readonly TimeSpan WatchDelay = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan MarkDelay = TimeSpan.FromSeconds(2);
@@ -37,6 +40,7 @@ public sealed class SyncService(
     private bool _again;
     private bool _started;
     private bool _enabled;
+    private bool _deviceRefreshed;
 
     /// <summary>로그인이나 동기화 상태가 바뀌었다.</summary>
     public event Action? StateChanged;
@@ -55,11 +59,23 @@ public sealed class SyncService(
     /// <summary>로그인이 풀렸거나 실패했을 때 보여줄 안내.</summary>
     public string? Message { get; private set; }
 
+    /// <summary>알림 설정이 없으면 알림 기능을 보여주지 않는다.</summary>
+    public bool CanNotify => IsAvailable && AppId.Length > 0 && MessagingSenderId.Length > 0 && VapidKey.Length > 0;
+
+    /// <summary>이 기기로 새 영상 알림을 받는 중이다.</summary>
+    public bool IsNotifying => _enabled && storage.Get(DeviceKey) is not null;
+
+    /// <summary>알림을 켜거나 끄지 못했을 때 보여줄 안내.</summary>
+    public string? NotificationMessage { get; private set; }
+
     /// <summary>사이트를 연 뒤의 첫 동기화. 로그인하지 않았으면 이미 끝난 상태다.</summary>
     public Task FirstSync { get; private set; } = Task.CompletedTask;
 
     private string ApiKey => configuration["Firebase:ApiKey"] ?? "";
     private string ProjectId => configuration["Firebase:ProjectId"] ?? "";
+    private string AppId => configuration["Firebase:AppId"] ?? "";
+    private string MessagingSenderId => configuration["Firebase:MessagingSenderId"] ?? "";
+    private string VapidKey => configuration["Firebase:VapidKey"] ?? "";
 
     /// <summary>지난번에 로그인했으면 이어서 동기화한다.</summary>
     public void Start()
@@ -142,6 +158,25 @@ public sealed class SyncService(
         await DisconnectAsync("서버 기록을 지우고 로그아웃했어요.");
     }
 
+    /// <summary>이 기기의 새 영상 알림을 켜거나 끈다.</summary>
+    public async Task SetNotifyingAsync(bool isOn)
+    {
+        NotificationMessage = null;
+        try
+        {
+            await (await ConnectAsync()).InvokeVoidAsync(isOn ? "startNotifying" : "stopNotifying");
+        }
+        catch (JSException e)
+        {
+            NotificationMessage = Is(e, "notification-denied")
+                ? "브라우저가 알림을 막고 있어요. 브라우저의 사이트 설정에서 알림을 허용하고 다시 눌러 주세요."
+                : Is(e, "notification-unsupported") ? "이 브라우저에서는 알림을 받을 수 없어요."
+                : isOn ? "알림을 켜지 못했어요. 잠시 뒤 다시 시도해 주세요."
+                : "알림을 끄지 못했어요. 잠시 뒤 다시 시도해 주세요.";
+        }
+        StateChanged?.Invoke();
+    }
+
     /// <summary>지금 동기화한다. 이미 하는 중이면 끝난 뒤 한 번 더 한다.</summary>
     public Task SyncAsync()
     {
@@ -172,6 +207,7 @@ public sealed class SyncService(
                 SyncedAt = time.GetUtcNow();
                 Message = null;
                 SetState(SyncState.Synced);
+                await RefreshDeviceAsync();
             }
         }
         catch (JSException e) when (Is(e, "permission-denied"))
@@ -190,6 +226,22 @@ public sealed class SyncService(
         finally
         {
             _running = null;
+        }
+    }
+
+    /// <summary>사이트를 열 때 한 번, 알림을 받을 기기 정보를 새로 적는다.</summary>
+    private async Task RefreshDeviceAsync()
+    {
+        if (_deviceRefreshed || !CanNotify || !IsNotifying) return;
+        _deviceRefreshed = true;
+        try
+        {
+            await (await ConnectAsync()).InvokeVoidAsync("refreshNotifying");
+            StateChanged?.Invoke();
+        }
+        catch (JSException)
+        {
+            // 앞서 적어 둔 정보로도 대부분 받을 수 있으니 다음에 열 때 다시 한다.
         }
     }
 
@@ -323,7 +375,14 @@ public sealed class SyncService(
         var module = await js.InvokeAsync<IJSObjectReference>("import", "./js/sync.js");
         return await module.InvokeAsync<IJSObjectReference>(
             "connect",
-            new Dictionary<string, string> { ["apiKey"] = ApiKey, ["projectId"] = ProjectId },
+            new Dictionary<string, string>
+            {
+                ["apiKey"] = ApiKey,
+                ["projectId"] = ProjectId,
+                ["appId"] = AppId,
+                ["messagingSenderId"] = MessagingSenderId,
+                ["vapidKey"] = VapidKey,
+            },
             DotNetObjectReference.Create(this));
     }
 

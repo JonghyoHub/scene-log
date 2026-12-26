@@ -1,0 +1,27 @@
+name: 알림 시험
+
+# 수집하지 않고, 알림을 켠 모든 기기에 시험 알림을 보낸다.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: 시험 알림 보내기
+        run: dotnet run --project src/SceneLog.Collector -c Release -- notify "$NOTICE"
+        env:
+          Firebase__ServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          NOTICE: '{"title":"SceneLog 시험 알림","body":"알림이 잘 도착했어요.","url":""}'

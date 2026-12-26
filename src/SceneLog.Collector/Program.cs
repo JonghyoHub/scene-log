@@ -1,19 +1,24 @@
 using System.Text.Json;
+using Google.Apis.Auth.OAuth2.Responses;
 using Microsoft.Extensions.Configuration;
 using SceneLog.Collector;
 using SceneLog.Core;
 
 // 사용법: SceneLog.Collector [설정 파일] [출력 파일] [백업 파일]
 // 백업 파일을 주면 배포된 목록 대신 백업에서 앞서 찾은 영상을 이어받는다.
+// 알림 보내기: SceneLog.Collector notify [알림 JSON]
+// 로컬은 user-secrets, GitHub Actions는 환경 변수 YouTube__ApiKey, Firebase__ServiceAccount를 쓴다.
+var settings = new ConfigurationBuilder()
+    .AddUserSecrets<Program>(optional: true)
+    .AddEnvironmentVariables()
+    .Build();
+if (args is ["notify", var noticeJson]) return await NotifyAsync(noticeJson, settings["Firebase:ServiceAccount"]);
+
 var configPath = args.ElementAtOrDefault(0) ?? "config/collector.json";
 var outputPath = args.ElementAtOrDefault(1) ?? "src/SceneLog.Web/wwwroot/data/videos.json";
 var backupPath = args.ElementAtOrDefault(2);
 
-// 로컬은 user-secrets, GitHub Actions는 환경 변수 YouTube__ApiKey를 쓴다.
-var apiKey = new ConfigurationBuilder()
-    .AddUserSecrets<Program>(optional: true)
-    .AddEnvironmentVariables()
-    .Build()["YouTube:ApiKey"];
+var apiKey = settings["YouTube:ApiKey"];
 if (string.IsNullOrWhiteSpace(apiKey))
 {
     Console.Error.WriteLine("YouTube:ApiKey가 없습니다. user-secrets나 환경 변수 YouTube__ApiKey에 넣어 주세요.");
@@ -51,6 +56,13 @@ try
     }
     File.Move(temporaryPath, outputPath, overwrite: true);
 
+    // 알림은 배포가 끝난 뒤에 보내므로 내용만 남긴다. 복구할 때는 예전 목록과 견주게 되므로 만들지 않는다.
+    if (settings["Notification:Path"] is { Length: > 0 } noticePath && published is not null && backupPath is null
+        && PushNotice.ForNewVideos(published, catalog, catalog.GeneratedAt) is { } notice)
+    {
+        await File.WriteAllTextAsync(noticePath, notice.ToJson());
+    }
+
     Console.WriteLine($"영상 {catalog.Videos.Count}개, API 호출 {youTube.CallCount}회(검색 {youTube.SearchCount}회) -> {outputPath}");
     PrintCounts("유형", catalog.Videos.GroupBy(v => v.Type));
     PrintCounts("출처", catalog.Videos.GroupBy(v => v.Source));
@@ -63,6 +75,30 @@ catch (Exception e) when (e is HttpRequestException or InvalidOperationException
 {
     Console.Error.WriteLine($"수집 실패: {e.Message}");
     return 1;
+}
+
+static async Task<int> NotifyAsync(string noticeJson, string? serviceAccount)
+{
+    if (string.IsNullOrWhiteSpace(serviceAccount))
+    {
+        Console.WriteLine("::warning::Firebase:ServiceAccount가 없어 알림을 보내지 않았습니다.");
+        return 0;
+    }
+
+    try
+    {
+        using var http = new HttpClient();
+        var sender = await PushSender.ConnectAsync(http, serviceAccount);
+        var sent = await sender.SendAsync(PushNotice.Parse(noticeJson));
+        foreach (var warning in sender.Warnings) Console.WriteLine($"::warning::{warning}");
+        Console.WriteLine($"알림을 기기 {sent}대에 보냈습니다.");
+        return 0;
+    }
+    catch (Exception e) when (e is HttpRequestException or InvalidOperationException or JsonException or TokenResponseException)
+    {
+        Console.Error.WriteLine($"알림 실패: {e.Message}");
+        return 1;
+    }
 }
 
 static void PrintCounts<TKey, TItem>(string label, IEnumerable<IGrouping<TKey, TItem>> groups) =>

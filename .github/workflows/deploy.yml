@@ -26,6 +26,8 @@ jobs:
     permissions:
       contents: read
       actions: read # 다른 실행의 백업을 받을 때 쓴다.
+    outputs:
+      notice: ${{ steps.notice.outputs.notice }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -54,6 +56,14 @@ jobs:
         env:
           YouTube__ApiKey: ${{ secrets.YOUTUBE_API_KEY }}
           OUTPUT: src/SceneLog.Web/wwwroot/data/videos.json
+          Notification__Path: ${{ runner.temp }}/notice.json
+
+      # 공식 채널의 새 영상이 있을 때만 파일이 생긴다.
+      - name: 알림 내용 넘기기
+        id: notice
+        run: if [ -f "$NOTICE_FILE" ]; then echo "notice=$(cat "$NOTICE_FILE")" >> "$GITHUB_OUTPUT"; fi
+        env:
+          NOTICE_FILE: ${{ runner.temp }}/notice.json
 
       # 외부 채널에서 찾은 영상은 배포된 목록에만 있어서 따로 남긴다. 유튜브 규정에 따라 30일을 넘기지 않는다.
       - name: 목록 백업
@@ -93,6 +103,29 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v5
+
+  # 알림을 눌렀을 때 영상이 있도록 배포가 끝난 뒤에 보낸다.
+  notify:
+    needs: [build, deploy]
+    if: needs.build.outputs.notice
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: 새 영상 알림
+        run: dotnet run --project src/SceneLog.Collector -c Release -- notify "$NOTICE"
+        env:
+          Firebase__ServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          NOTICE: ${{ needs.build.outputs.notice }}
 
   # 공개 저장소에 60일 동안 활동이 없으면 GitHub가 예약 실행을 끈다. 꺼진 뒤에는 알릴 수 없으니 미리 이슈로 알린다.
   remind:
