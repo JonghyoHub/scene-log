@@ -481,5 +481,8 @@ $RECYCLE.BIN/
 # Vim temporary swap files
 *.swp
 
+# 화면 확인 도구가 찍은 사진
+/artifacts/
+
 # 수집 프로그램이 만드는 영상 목록
 src/SceneLog.Web/wwwroot/data/

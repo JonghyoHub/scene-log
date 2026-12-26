@@ -27,6 +27,12 @@ dotnet run --project src/SceneLog.Collector
 dotnet run --project src/SceneLog.Web
 ```
 
+화면을 고쳤으면 웹을 켜 둔 채 아래를 실행합니다. 320px부터 3440px까지 여러 상태를 `artifacts/screens`에 찍고, 가로로 넘치거나 찾은 결과가 첫 화면 밖으로 밀리면 알려 줍니다. 윈도우의 엣지를 씁니다.
+
+```
+dotnet run tools/screens.cs
+```
+
 배포할 때는 저장소의 Actions 비밀 값 `YOUTUBE_API_KEY`에 키를 넣습니다.
 
 ## 동기화
@@ -40,6 +46,7 @@ dotnet run --project src/SceneLog.Web
 
 - **버전 기록**: 새 버전을 낼 때 `src/SceneLog.Web/Releases.cs` 맨 위에 추가합니다. 첫 화면의 버전 표기도 여기서 읽습니다.
 - **새 곡**: 새 타이틀곡이나 활동곡이 나오면 `src/SceneLog.Core/SongClassifier.cs` 맨 위에 추가합니다. With처럼 흔한 단어는 `CommonWord`로 넣습니다.
+- **여러 가수 영상**: 여러 가수의 곡이나 무대를 모은 영상은 `config/collector.json`의 `overrides`에 `variousArtists`로 적습니다. 적기 전까지는 최근 일주일과 몰아보기에 나옵니다.
 - **예약 실행**: 공개 저장소에 60일 동안 활동이 없으면 GitHub가 예약 실행을 끕니다. 마지막 커밋이 45일을 넘으면 이슈로 알리고, 새 커밋이 올라오면 이슈를 닫습니다. 이미 꺼졌으면 Actions의 "수집과 배포"에서 다시 켭니다.
 - **목록 백업**: 수집할 때마다 `videos.json`을 실행 결과에 `video-list`로 14일 동안 남깁니다. 배포된 목록이 사라지면 빈 목록을 배포하지 않고 수집을 멈춥니다.
 - **목록 복구**: 백업이 있는 실행의 ID(실행 화면 주소의 `runs/` 뒤 숫자)를 넣어 실행합니다.

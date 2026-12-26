@@ -124,6 +124,14 @@
     "hwuuVgI3iuo": { "categories": ["other"] }, // Can't stop 1시간 반복
     "g9wp5ONbrH8": { "categories": ["other"] }, // Dearest 예고
     "ni0lb6YYPwQ": { "categories": ["other"] }, // SCENT Room
-    "KrGrd8m2cew": { "categories": ["other"] } // 로고 모션
+    "KrGrd8m2cew": { "categories": ["other"] }, // 로고 모션
+
+    // 여러 가수의 곡이나 무대를 모은 영상. 최근 일주일, 이어보기, 몰아보기에서 빠진다
+    "_7Yx3jltLtY": { "categories": ["variousArtists"] }, // 2026년 역주행 플리
+    "-VZAAlAZRLY": { "categories": ["variousArtists"] }, // 2026년 쇼챔피언 앵콜 모음
+    "8nkZpEJ265U": { "categories": ["variousArtists"] }, // 2026 케이팝 결산
+    "o5tyYQ1dM0E": { "categories": ["variousArtists"] }, // 5세대 여돌 라이브 모음
+    "mKW6PsitCSQ": { "categories": ["variousArtists"] }, // 릴레이댄스 2024 Special
+    "sYsX3giToJw": { "categories": ["variousArtists"] } // Simply K-Pop 250317
   }
 }

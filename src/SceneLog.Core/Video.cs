@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace SceneLog.Core;
 
 /// <summary>영상 유형 태그.</summary>
@@ -48,6 +50,9 @@ public enum VideoCategory
     Ad,
     Vlog,
     Showcase,
+
+    /// <summary>여러 가수의 곡이나 무대를 모은 영상. 리센느는 그중 일부라서 설정 파일에 직접 지정한다.</summary>
+    VariousArtists,
     Other,
     Uncategorized,
 }
@@ -71,6 +76,9 @@ public sealed record Video
 
     /// <summary>false면 사이트 안에서 재생할 수 없어 유튜브로 연다.</summary>
     public required bool Embeddable { get; init; }
+
+    [JsonIgnore]
+    public bool IsVariousArtists => Categories.Contains(VideoCategory.VariousArtists);
 }
 
 /// <summary>수집 프로그램이 만들고 화면이 읽는 영상 목록 파일의 내용.</summary>

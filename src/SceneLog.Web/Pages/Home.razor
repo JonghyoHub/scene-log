@@ -50,20 +50,7 @@
     }
     else
     {
-        @if (_watching.Count > 0)
-        {
-            <section class="continue" aria-labelledby="continue">
-                <h2 id="continue">이어보기 <span class="count">@_watching.Count.ToString("N0")</span></h2>
-                <div class="strip">
-                    @foreach (var video in _watching)
-                    {
-                        <ContinueCard @key="video.Id" Video="video" />
-                    }
-                </div>
-            </section>
-        }
-
-        <div class="filters">
+        <div class="filters" @ref="_filters">
             <div class="chips @(Settings.ShowAllCategories ? "expanded" : null)" role="group" aria-label="카테고리">
                 <button type="button" aria-pressed="@Pressed(State.Filter.Category is null)"
                         @onclick="@(() => Apply(State.Filter with { Category = null }))">
@@ -165,17 +152,41 @@
             </span>
             <span class="binge-text">
                 <span class="binge-name">몰아보기</span>
-                <span>안 본 영상을 골라서 이어 재생해요</span>
+                <span>@(State.Filter.IsSearching ? $"{SearchLabel}에서 안 본 영상을 재생해요" : "안 본 영상을 골라서 이어 재생해요")</span>
             </span>
             <svg class="binge-arrow" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
         </button>
 
-        @if (!ShortsOnly)
+        @if (State.Filter.IsSearching && !IsAllShorts)
+        {
+            <p class="searching">
+                <span>@SearchLabel</span>
+                <button type="button" class="link" @onclick="ClearSearch">조건 지우기</button>
+            </p>
+        }
+
+        @if (!State.Filter.IsSearching && _watching.Count > 0)
+        {
+            <section aria-labelledby="continue">
+                <header class="section-head">
+                    <h2 id="continue">이어보기 <span class="count">@_watching.Count.ToString("N0")</span></h2>
+                </header>
+                <div class="strip">
+                    @foreach (var video in _watching)
+                    {
+                        <ContinueCard @key="video.Id" Video="video" />
+                    }
+                </div>
+            </section>
+        }
+
+        @* 찾는 중에는 같은 영상이 전체 영상에도 나오므로 결과가 바로 보이게 숨긴다. *@
+        @if (!State.Filter.IsSearching && (_recent.Count > 0 || !HidesCompleted))
         {
             <VideoSection Id="recent" Title="최근 일주일" Videos="_recent" Limit="State.RecentLimit"
                           OldestFirst="State.RecentOldestFirst" OldestFirstChanged="ChangeRecentSort"
                           LinkFor="@(v => WatchUrl.For(Navigation, v.Id, new VideoList(State.Filter, KoreanTime.WeekDays, State.RecentOldestFirst)))"
-                          EmptyMessage="@(HasFilter ? "최근 일주일에는 조건에 맞는 영상이 없어요." : "최근 일주일에 올라온 영상이 없어요.")">
+                          EmptyMessage="최근 일주일에 올라온 영상이 없어요.">
                 @if (_recent.Count > State.RecentLimit)
                 {
                     <button type="button" class="more" @onclick="@(() => State.RecentLimit = int.MaxValue)">
@@ -207,26 +218,32 @@
                     <h2 id="shorts">쇼츠 <span class="count">@_shorts.Count.ToString("N0")</span></h2>
                     <button type="button" class="link" @onclick="ShowAllShorts">모두 보기</button>
                 </header>
-                <div class="strip">
-                    @foreach (var video in _shorts.Take(ShortsPreviewCount))
-                    {
-                        <VideoCard @key="video.Id" Video="video" Portrait Href="@WatchUrl.For(Navigation, video.Id, new VideoList(State.Filter))" />
-                    }
-                </div>
+                @if (!State.Filter.IsSearching || _all.Count == 0)
+                {
+                    <div class="strip">
+                        @foreach (var video in _shorts.Take(ShortsPreviewCount))
+                        {
+                            <VideoCard @key="video.Id" Video="video" Portrait Href="@WatchUrl.For(Navigation, video.Id, new VideoList(State.Filter))" />
+                        }
+                    </div>
+                }
             </section>
         }
 
-        <VideoSection Id="all" Title="@(ShortsOnly ? "전체 쇼츠" : "전체 영상")" Portrait="ShortsOnly" Videos="_all" Limit="State.AllLimit"
-                      OldestFirst="State.AllOldestFirst" OldestFirstChanged="ChangeAllSort"
-                      LinkFor="@(v => WatchUrl.For(Navigation, v.Id, new VideoList(State.Filter, RecentDays: null, State.AllOldestFirst)))"
-                      EmptyMessage="@(Favorites.Ids.Count == 0 && FavoritesOnly ? "아직 즐겨찾기한 영상이 없어요. 영상의 별을 눌러 추가해 보세요." : _shorts.Count > 0 ? "조건에 맞는 영상이 쇼츠뿐이에요." : "조건에 맞는 영상이 없어요.")">
-            <Toolbar>
-                @if (ShortsOnly)
-                {
-                    <button type="button" class="link back" @onclick="@(() => Apply(State.Filter with { Type = null }))">다른 영상도 함께 보기</button>
-                }
-            </Toolbar>
-        </VideoSection>
+        @if (!State.Filter.IsSearching || _all.Count > 0 || _shorts.Count == 0)
+        {
+            <VideoSection Id="all" Title="@(ShortsOnly ? "전체 쇼츠" : "전체 영상")" Portrait="ShortsOnly" Videos="_all" Limit="State.AllLimit"
+                          OldestFirst="State.AllOldestFirst" OldestFirstChanged="ChangeAllSort"
+                          LinkFor="@(v => WatchUrl.For(Navigation, v.Id, new VideoList(State.Filter, RecentDays: null, State.AllOldestFirst)))"
+                          EmptyMessage="@(Favorites.Ids.Count == 0 && FavoritesOnly ? "아직 즐겨찾기한 영상이 없어요. 영상의 별을 눌러 추가해 보세요." : _shorts.Count > 0 ? "조건에 맞는 영상이 쇼츠뿐이에요." : "조건에 맞는 영상이 없어요.")">
+                <Toolbar>
+                    @if (ShortsOnly)
+                    {
+                        <button type="button" class="link back" @onclick="@(() => Apply(State.Filter with { Type = null }))">다른 영상도 함께 보기</button>
+                    }
+                </Toolbar>
+            </VideoSection>
+        }
         <div @ref="_sentinel"></div>
         @* 몰아보기는 늘 다 본 영상을 빼므로 이 조건은 넘기지 않는다. *@
         <BingeDialog @ref="_bingeDialog" Filter="@(State.Filter with { CompletedIds = null })" Count="@(binge => Unwatched(binge).Count())" OnStart="StartBinge" />

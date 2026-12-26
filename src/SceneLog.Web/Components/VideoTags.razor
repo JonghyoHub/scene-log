@@ -1,5 +1,10 @@
 <span class="tag tag-source @SourceClass">@Labels.SourceTag(Video)</span>
-@if (!HideType)
+@* 대부분이 동영상이라 구분이 필요한 것만 적는다. *@
+@if (Video.IsVariousArtists)
+{
+    <span class="tag tag-label">@Labels.For(VideoCategory.VariousArtists)</span>
+}
+else if (!HideType && Video.Type != VideoType.Video)
 {
     <span class="tag">@Labels.For(Video.Type)</span>
 }

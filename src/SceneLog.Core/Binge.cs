@@ -18,5 +18,6 @@ public sealed record Binge(VideoList List, bool IncludeShorts)
     private bool CanPlay(Video video, DateTimeOffset now) =>
         video.Embeddable
         && List.Contains(video, now)
+        && List.Filter.Features(video)
         && (IncludeShorts || List.Filter.Type == VideoType.Short || video.Type != VideoType.Short);
 }

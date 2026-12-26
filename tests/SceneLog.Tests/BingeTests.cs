@@ -62,6 +62,18 @@ public class BingeTests
             new(new VideoList(All, RecentDays: days, OldestFirst: true), IncludeShorts: true);
     }
 
+    [Fact]
+    public void 여러_가수_영상은_그_카테고리를_골랐을_때만_재생한다()
+    {
+        Video[] videos = [Create("6", VideoType.Video) with { Categories = [VideoCategory.VariousArtists] }, .. Videos];
+
+        Assert.Equal(["1", "2", "5"], PlayAll(All));
+        Assert.Equal(["6"], PlayAll(All with { Category = VideoCategory.VariousArtists }));
+
+        IEnumerable<string> PlayAll(VideoFilter filter) =>
+            new Binge(OldestFirst(filter), IncludeShorts: false).Remaining(videos, _ => false, Now).Select(v => v.Id);
+    }
+
     private static VideoList OldestFirst(VideoFilter filter) => new(filter, OldestFirst: true);
 
     private static IEnumerable<string> Play(Binge binge, string? completed = null, string? afterId = null) =>

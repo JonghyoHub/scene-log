@@ -54,10 +54,12 @@ public sealed partial class Home
     /// <summary>좁은 화면에서 접어 둔 조건을 펼쳤는지.</summary>
     private bool _showMore;
 
+    private ElementReference _filters;
     private ElementReference _sentinel;
     private DotNetObjectReference<Home>? _self;
     private IJSObjectReference? _module;
     private IJSObjectReference? _scroll;
+    private IJSObjectReference? _scrollModule;
     private IDisposable? _leaving;
     private bool _listChanged;
     private string? _justHidden;
@@ -66,6 +68,7 @@ public sealed partial class Home
     /// <summary>화면에 마지막으로 반영한 주소. 뒤로 가기로 바뀐 것인지 구분한다.</summary>
     private string? _shownUrl;
     private double? _scrollTo;
+    private bool _showFilters;
     private bool _disposed;
 
     /// <summary>접었을 때는 앞쪽 몇 개만 보여주되, 고른 카테고리는 늘 남긴다.</summary>
@@ -78,6 +81,11 @@ public sealed partial class Home
     /// <summary>접어 둔 조건에서 고른 개수. 이름까지 적으면 좁은 화면에서 버튼이 두 줄로 밀린다.</summary>
     private int FoldedCount =>
         new object?[] { State.Filter.Member, State.Filter.Song, State.Filter.Type, State.Filter.Source }.Count(v => v is not null);
+
+    /// <summary>쇼츠 모두 보기에서 다른 조건은 고르지 않은 상태. 돌아가는 버튼이 따로 있다.</summary>
+    private bool IsAllShorts => ShortsOnly && !(State.Filter with { Type = null }).IsSearching;
+
+    private string SearchLabel => Labels.For(State.Filter with { CompletedIds = null });
 
     private bool ShortsOnly => State.Filter.Type == VideoType.Short;
 
@@ -201,7 +209,11 @@ public sealed partial class Home
         Filter();
         State.RecentLimit = ListState.RecentPreviewCount;
         ResetAllLimit();
+        _showFilters = true;
     }
+
+    /// <summary>시청 완료 제외는 찾는 조건이 아니라 늘 켜 두는 설정에 가까워서 남긴다.</summary>
+    private void ClearSearch() => Apply(new VideoFilter { CompletedIds = State.Filter.CompletedIds });
 
     private void ToggleFavoritesOnly() =>
         Apply(State.Filter with { FavoriteIds = FavoritesOnly ? null : Favorites.Ids });
@@ -253,7 +265,7 @@ public sealed partial class Home
         var matched = candidates.Where(filter.Matches).ToList();
         _all = filter.Type is null ? [.. matched.Where(v => v.Type != VideoType.Short)] : matched;
         _shorts = filter.Type is null ? [.. matched.Where(v => v.Type == VideoType.Short)] : [];
-        _recent = [.. _all.Where(v => KoreanTime.IsRecent(v.PublishedAt, now))];
+        _recent = [.. _all.Where(v => filter.Features(v) && KoreanTime.IsRecent(v.PublishedAt, now))];
         _today = KoreanTime.From(now);
         _onThisDay = OnThisDay.Select(_visible, now);
         _watching = ContinueWatching.Select(_visible, Watches.Get);
@@ -299,6 +311,14 @@ public sealed partial class Home
             await JS.InvokeVoidAsync("scrollTo", 0, y);
         }
 
+        if (_showFilters)
+        {
+            // 목록을 내린 채 조건을 바꾸면 결과 중간에 놓이므로 처음으로 올린다.
+            _showFilters = false;
+            _scrollModule ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/scroll.js");
+            await _scrollModule.InvokeVoidAsync("backTo", _filters);
+        }
+
         if (_self is null)
         {
             await JS.InvokeVoidAsync("scrollTo", 0, State.ScrollY);
@@ -340,6 +360,7 @@ public sealed partial class Home
             await _scroll.DisposeAsync();
         }
         if (_module is not null) await _module.DisposeAsync();
+        if (_scrollModule is not null) await _scrollModule.DisposeAsync();
         _self?.Dispose();
     }
 }

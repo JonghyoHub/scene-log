@@ -196,7 +196,12 @@ main { padding: 8px var(--gutter) 48px; }
     color: var(--ink);
 }
 
+/* 고른 값은 고른 버튼과 같은 색으로 알려 준다. */
+.folded select:has(option:checked:not([value=""])) { background: var(--light); color: var(--on-light); font-weight: 600; }
+
 section { margin-top: 36px; }
+.searching { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 18px; overflow-wrap: anywhere; }
+.searching + section, .searching + section + section { margin-top: 14px; }
 
 .section-head {
     display: flex;
@@ -255,12 +260,12 @@ h2 .count { margin-left: 4px; font-size: 16px; }
 /* 날짜 줄의 오른쪽 끝에 둔다. */
 .card-hide {
     position: absolute;
-    right: -6px;
-    bottom: -8px;
+    right: -8px;
+    bottom: -12px;
     display: grid;
     place-items: center;
-    width: 36px;
-    height: 36px;
+    width: 44px;
+    height: 44px;
     padding: 0;
     border: 0;
     background: none;
@@ -313,6 +318,12 @@ h2 .count { margin-left: 4px; font-size: 16px; }
 
 .card .meta { display: flex; gap: 10px; margin-top: 4px; color: var(--muted); font-size: 14px; }
 .status { color: var(--light); }
+
+/* 좁은 카드에서는 숨기기 버튼과 겹치므로 썸네일의 시청 표시만 보여준다. */
+@container (max-width: 190px) {
+    .card .status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+
 .completed img { opacity: 0.45; }
 
 /* 썸네일 오른쪽 위의 시청 표시. 완료는 체크, 보는 중은 본 만큼 채워지는 고리다. */
@@ -427,6 +438,7 @@ h2 .count { margin-left: 4px; font-size: 16px; }
 .watch h1 { margin-top: 20px; font-size: 22px; line-height: 1.4; overflow-wrap: anywhere; }
 .watch .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 10px; color: var(--muted); font-size: 15px; }
 .watch .tag:not(.official, .woni) { background: var(--surface); color: var(--ink); }
+.enter-immersive { margin-top: 14px; }
 .resume { margin-top: 14px; }
 .link { padding: 4px; border: 0; background: none; text-decoration: underline; text-underline-offset: 3px; }
 .check { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; margin-top: 10px; cursor: pointer; }
@@ -442,6 +454,7 @@ h2 .count { margin-left: 4px; font-size: 16px; }
     .watch.portrait { display: flex; gap: 32px; }
     .portrait .player { flex: none; }
     .portrait .info { flex: 1; }
+    .enter-immersive { margin-top: 0; }
 }
 
 @media (max-width: 799px) {
@@ -567,13 +580,9 @@ h2 .count { margin-left: 4px; font-size: 16px; }
     color: var(--on-light);
 }
 
-.binge-text { flex: 1; color: var(--muted); font-size: 14px; }
+.binge-text { flex: 1; color: var(--muted); font-size: 14px; word-break: keep-all; overflow-wrap: anywhere; }
 .binge-name { display: block; color: var(--ink); font-size: 17px; font-weight: 600; }
 .binge-arrow { flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-
-/* 보다 만 영상을 옆으로 넘겨 본다. */
-.continue { margin: 0 0 24px; }
-.continue h2 { margin-bottom: 12px; }
 
 .strip {
     display: flex;
@@ -690,8 +699,6 @@ footer { padding: 24px var(--gutter) 40px; color: var(--muted); font-size: 14px;
     section { margin-top: 24px; }
     .binge { margin-top: 14px; padding: 8px 12px; }
     .strip { gap: 12px; scrollbar-width: none; }
-    .continue { margin-bottom: 14px; }
-    .continue h2 { margin-bottom: 8px; }
     .continue-card { width: 200px; }
 
     .sheet { width: 100%; max-width: 100%; margin-bottom: 0; border-radius: 16px 16px 0 0; }

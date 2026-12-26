@@ -7,7 +7,8 @@ public sealed record VideoList(VideoFilter Filter, int? RecentDays = null, bool 
     public const int MaxRecentDays = 3650;
 
     public bool Contains(Video video, DateTimeOffset now) =>
-        Filter.Matches(video) && (RecentDays is not { } days || KoreanTime.IsRecent(video.PublishedAt, now, days));
+        Filter.Matches(video)
+        && (RecentDays is not { } days || (Filter.Features(video) && KoreanTime.IsRecent(video.PublishedAt, now, days)));
 
     /// <param name="videos">최신순으로 정렬된 전체 영상.</param>
     public IReadOnlyList<Video> Select(IReadOnlyList<Video> videos, DateTimeOffset now)

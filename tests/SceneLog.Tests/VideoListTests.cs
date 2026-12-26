@@ -31,6 +31,17 @@ public class VideoListTests
         Assert.Equal(("c", null), Neighbors(new VideoList(new VideoFilter(), RecentDays: 7), "b"));
 
     [Fact]
+    public void 여러_가수_영상은_전체에는_있고_최근_목록에는_그_카테고리를_골랐을_때만_있다()
+    {
+        var video = Create("v", daysAgo: 0, VideoType.Video) with { Categories = [VideoCategory.VariousArtists] };
+        var chosen = new VideoFilter { Category = VideoCategory.VariousArtists };
+
+        Assert.True(new VideoList(new VideoFilter()).Contains(video, Now));
+        Assert.False(new VideoList(new VideoFilter(), RecentDays: 7).Contains(video, Now));
+        Assert.True(new VideoList(chosen, RecentDays: 7).Contains(video, Now));
+    }
+
+    [Fact]
     public void 목록에_없는_영상은_앞뒤가_없다() =>
         Assert.Equal((null, null), Neighbors(new VideoList(new VideoFilter()), "x"));
 

@@ -82,6 +82,10 @@ else
         </div>
 
         <div class="info">
+            @if (IsShort)
+            {
+                <button type="button" class="button primary enter-immersive" @onclick="EnterImmersiveAsync">전체 화면</button>
+            }
             <h1>@_video.Title</h1>
             <p class="meta">
                 <VideoTags Video="_video" />
@@ -134,10 +138,6 @@ else
             </section>
 
             <div class="actions">
-                @if (IsShort)
-                {
-                    <button type="button" class="button primary" @onclick="EnterImmersiveAsync">전체 화면</button>
-                }
                 <FavoriteButton VideoId="@_video.Id" Class="button">즐겨찾기</FavoriteButton>
                 @if (Status != WatchStatus.Completed)
                 {

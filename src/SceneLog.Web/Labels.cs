@@ -47,6 +47,7 @@ public static class Labels
         VideoCategory.Vlog => "브이로그",
         VideoCategory.Showcase => "쇼케이스·공연",
         VideoCategory.Live => "라이브",
+        VideoCategory.VariousArtists => "여러 가수",
         VideoCategory.Other => "기타",
         VideoCategory.Uncategorized => "미분류",
         _ => category.ToString(),

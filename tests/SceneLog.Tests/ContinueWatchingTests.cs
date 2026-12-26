@@ -16,10 +16,12 @@ public class ContinueWatchingTests
             ["완료"] = Watched(position: 30, minutesAgo: 2) with { Completed = true },
             ["미시청으로"] = WatchRecord.Clear(Now),
             ["쇼츠"] = Watched(position: 5, minutesAgo: 3),
+            ["여러 가수"] = Watched(position: 5, minutesAgo: 4),
         };
         Video[] videos =
         [
             Create("예전"), Create("완료"), Create("쇼츠", VideoType.Short), Create("미시청으로"), Create("안 봄"), Create("방금"),
+            Create("여러 가수") with { Categories = [VideoCategory.VariousArtists] },
         ];
 
         var watching = ContinueWatching.Select(videos, records.GetValueOrDefault);

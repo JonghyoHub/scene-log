@@ -20,10 +20,16 @@ public sealed record VideoFilter
     /// <summary>시청 완료를 뺄 때 다 본 영상의 ID.</summary>
     public IReadOnlySet<string>? CompletedIds { get; init; }
 
+    /// <summary>원하는 영상을 찾는 중인지. 시청 완료 제외는 늘 켜 두고 둘러보기도 하므로 치지 않는다.</summary>
+    public bool IsSearching => this with { CompletedIds = null } != new VideoFilter();
+
     private static readonly int MemberCount = Enum.GetValues<Member>().Length;
 
     public bool Matches(Video video) =>
         MatchesExceptCategory(video) && (Category is not { } category || video.Categories.Contains(category));
+
+    /// <summary>최근 영상과 몰아보기에는 리센느가 주인공인 영상만 넣는다. 여러 가수 영상은 그 카테고리를 골랐을 때만 넣는다.</summary>
+    public bool Features(Video video) => Category == VideoCategory.VariousArtists || !video.IsVariousArtists;
 
     /// <summary>유형을 고르지 않았으면 쇼츠는 쇼츠끼리, 나머지는 나머지끼리 이어지게 한다.</summary>
     public VideoFilter ForNeighborsOf(Video video) => this switch

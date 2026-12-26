@@ -27,6 +27,17 @@ public class VideoFilterTests
         Assert.Equal(expected, new VideoFilter { Search = search }.Matches(Sample));
 
     [Fact]
+    public void 시청_완료_제외만_켠_것은_찾는_중으로_보지_않는다()
+    {
+        var hidesCompleted = new VideoFilter { CompletedIds = new HashSet<string> { "a" } };
+
+        Assert.False(new VideoFilter().IsSearching);
+        Assert.False(hidesCompleted.IsSearching);
+        Assert.True((hidesCompleted with { Search = "with" }).IsSearching);
+        Assert.True(new VideoFilter { FavoriteIds = new HashSet<string>() }.IsSearching);
+    }
+
+    [Fact]
     public void 고른_조건을_모두_만족해야_맞는다()
     {
         var filter = new VideoFilter { Category = VideoCategory.Dance, Type = VideoType.Video, Source = VideoSource.MusicShow };

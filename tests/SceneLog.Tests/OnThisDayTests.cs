@@ -16,6 +16,7 @@ public class OnThisDayTests
             Create("다음 날", "2025-12-26T15:00:00Z"),
             Create("1년 전 쇼츠", "2025-12-26T14:59:00Z", VideoType.Short),
             Create("1년 전", "2025-12-25T15:00:00Z"),
+            Create("여러 가수", "2025-12-25T15:00:00Z") with { Categories = [VideoCategory.VariousArtists] },
             Create("전날", "2025-12-25T14:59:00Z"),
             Create("2년 전", "2024-12-26T03:00:00Z"),
         ];
