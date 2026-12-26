@@ -170,9 +170,11 @@ public sealed class SyncService(
         {
             NotificationMessage = Is(e, "notification-denied")
                 ? "브라우저가 알림을 막고 있어요. 브라우저의 사이트 설정에서 알림을 허용하고 다시 눌러 주세요."
+                : Is(e, "notification-timeout-permission")
+                ? "알림 권한을 아직 받지 못했어요. 권한 창이 안 보이면 휴대폰 설정에서 크롬과 SceneLog의 알림을 허용하고 다시 눌러 주세요."
                 : Is(e, "notification-unsupported") ? "이 브라우저에서는 알림을 받을 수 없어요."
-                : isOn ? "알림을 켜지 못했어요. 잠시 뒤 다시 시도해 주세요."
-                : "알림을 끄지 못했어요. 잠시 뒤 다시 시도해 주세요.";
+                // 휴대폰에서는 콘솔을 볼 수 없으므로 원인을 함께 적는다.
+                : $"알림을 {(isOn ? "켜지" : "끄지")} 못했어요. 잠시 뒤 다시 시도해 주세요. ({Reason(e)})";
         }
         StateChanged?.Invoke();
     }
@@ -391,6 +393,9 @@ public sealed class SyncService(
         State = state;
         StateChanged?.Invoke();
     }
+
+    /// <summary>오류 메시지에서 호출 위치를 뺀 첫 줄.</summary>
+    private static string Reason(JSException e) => e.Message.Split('\n')[0].Trim();
 
     private static bool Is(JSException e, string code) => e.Message.Contains(code, StringComparison.Ordinal);
 }

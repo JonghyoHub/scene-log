@@ -10,6 +10,10 @@ public static class Releases
 
     public static IReadOnlyList<Release> All { get; } =
     [
+        new("1.10.1", new DateOnly(2026, 12, 26),
+        [
+            "알림을 켜다가 멈추면 기다리기만 하지 않고 이유를 알려줘요.",
+        ]),
         new("1.10", new DateOnly(2026, 12, 26),
         [
             "공식 채널에 새 영상이 올라오면 휴대폰으로 알려줘요. 동기화에 로그인한 뒤 관리 화면에서 기기마다 켤 수 있어요.",

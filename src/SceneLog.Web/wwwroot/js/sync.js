@@ -37,14 +37,12 @@ export async function connect({ vapidKey, ...config }, component) {
 
     async function registerDevice() {
         if (!session.currentUser) throw new Error('signed-out');
-        const { getToken, instance } = await messaging();
-        await navigator.serviceWorker.register(new URL('notification-worker.js', document.baseURI));
-        const token = await getToken(instance, {
-            vapidKey,
-            serviceWorkerRegistration: await navigator.serviceWorker.ready,
-        });
+        const { getToken, instance } = await within('load', messaging());
+        await within('worker', navigator.serviceWorker.register(new URL('notification-worker.js', document.baseURI)));
+        const serviceWorkerRegistration = await within('worker', navigator.serviceWorker.ready);
+        const token = await within('token', getToken(instance, { vapidKey, serviceWorkerRegistration }));
         const id = localStorage.getItem(deviceKey) ?? crypto.randomUUID();
-        await store.setDoc(store.doc(devices(), id), { token, updatedAt: store.serverTimestamp() });
+        await within('save', store.setDoc(store.doc(devices(), id), { token, updatedAt: store.serverTimestamp() }));
         localStorage.setItem(deviceKey, id);
     }
 
@@ -67,11 +65,12 @@ export async function connect({ vapidKey, ...config }, component) {
         // 권한 창은 버튼을 누른 직후에만 열 수 있으므로 다른 일보다 먼저 묻는다.
         startNotifying: () => withCode(async () => {
             if (!('Notification' in window)) throw new Error('notification-unsupported');
-            if (await Notification.requestPermission() !== 'granted') throw new Error('notification-denied');
+            const permission = await within('permission', Notification.requestPermission());
+            if (permission !== 'granted') throw new Error('notification-denied');
             await registerDevice();
         }),
 
-        stopNotifying: () => withCode(forgetDevice),
+        stopNotifying: () => withCode(() => within('stop', forgetDevice())),
 
         // 브라우저가 토큰을 바꿀 수 있어 앱을 열 때마다 다시 적는다. 권한을 거뒀으면 끈 것으로 본다.
         refreshNotifying: () => withCode(async () => {
@@ -135,6 +134,14 @@ export async function connect({ vapidKey, ...config }, component) {
         const [seconds, nanoseconds] = cursor.split(':').map(Number);
         return new store.Timestamp(seconds, nanoseconds);
     }
+}
+
+// 휴대폰에서는 권한 창이나 푸시 등록이 답을 주지 않기도 한다. 끝없이 기다리지 않고 멈춘 단계를 알린다.
+function within(step, promise) {
+    return Promise.race([
+        promise,
+        new Promise((_, reject) => setTimeout(() => reject(new Error(`notification-timeout-${step}`)), 30000)),
+    ]);
 }
 
 // .NET에는 오류 메시지만 전달되므로, 구분할 수 있게 오류 코드를 메시지로 넘긴다.

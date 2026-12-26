@@ -13,8 +13,12 @@
         else
         {
             <button type="button" class="button" disabled="@_busy" @onclick="ToggleAsync">
-                @(Sync.IsNotifying ? "알림 끄기" : "알림 켜기")
+                @(_busy ? "잠시만요" : Sync.IsNotifying ? "알림 끄기" : "알림 켜기")
             </button>
+            @if (_busy && !Sync.IsNotifying)
+            {
+                <p role="status">권한을 묻는 창이 뜨면 허용을 눌러 주세요. 켜는 데 몇 초 걸릴 수 있어요.</p>
+            }
         }
         @if (Sync.NotificationMessage is not null)
         {
