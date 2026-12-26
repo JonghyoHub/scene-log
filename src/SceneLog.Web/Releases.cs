@@ -10,6 +10,10 @@ public static class Releases
 
     public static IReadOnlyList<Release> All { get; } =
     [
+        new("1.11", new DateOnly(2026, 12, 27),
+        [
+            "앱 아이콘을 리센느 로고로 바꿨어요. 시작 화면도 새 아이콘에서 이어져요. 이미 설치한 앱의 아이콘은 며칠 뒤에 바뀔 수 있고, 다시 설치하면 바로 바뀌어요.",
+        ]),
         new("1.10.1", new DateOnly(2026, 12, 26),
         [
             "알림을 켜다가 멈추면 기다리기만 하지 않고 이유를 알려줘요.",

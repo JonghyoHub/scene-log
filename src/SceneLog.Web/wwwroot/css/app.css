@@ -668,8 +668,9 @@ footer { padding: 24px var(--gutter) 40px; color: var(--muted); font-size: 14px;
 .splash-stage { top: 50%; left: 50%; }
 
 /* 시작하기 전에는 안드로이드가 먼저 보여주는 가운데 아이콘과 똑같다. */
-#splash:not(.playing) :is(.splash-air, .splash-logo, .splash-name, .splash-press, .splash-neck, .splash-glass) { visibility: hidden; }
+#splash:not(.playing) :is(.splash-air, .splash-logo, .splash-name, .splash-press, .splash-neck, .splash-body, .splash-glass, .splash-label) { visibility: hidden; }
 #splash:not(.playing) .splash-bottle { transform: none; }
+#splash:not(.playing) :is(.splash-tile, .splash-mark) { opacity: 1; }
 
 .splash-bottle { transform: translateY(224px); }
 .splash-bottle svg { top: -48px; left: -48px; width: 96px; height: 96px; }
@@ -696,6 +697,9 @@ footer { padding: 24px var(--gutter) 40px; color: var(--muted); font-size: 14px;
 }
 
 .splash-liquid { opacity: 0; }
+
+/* 어두운 아이콘 바탕이 걷히면 유리병이 드러나고, 색 있던 로고는 병에 새긴 흰 로고가 된다. */
+.splash-tile, .splash-mark { opacity: 0; }
 
 .splash-haze {
     top: -350px;
@@ -741,6 +745,7 @@ footer { padding: 24px var(--gutter) 40px; color: var(--muted); font-size: 14px;
 .playing .splash-neck { animation: splash-grow .4s .1s cubic-bezier(.2, .8, .2, 1) both; }
 .playing .splash-cap { animation: splash-grow .4s .14s cubic-bezier(.2, .8, .2, 1) both; }
 .playing .splash-glass { animation: splash-show .4s .25s both; }
+.playing :is(.splash-tile, .splash-mark) { animation: splash-hide .45s .2s ease-in-out both; }
 .playing .splash-press { animation: splash-press .28s .56s 2 both; }
 .playing .splash-drop { animation: splash-spray .7s var(--delay) cubic-bezier(.1, .7, .4, 1) both; }
 
