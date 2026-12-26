@@ -659,6 +659,144 @@ footer { padding: 24px var(--gutter) 40px; color: var(--muted); font-size: 14px;
     background: linear-gradient(var(--brand), var(--brand)) no-repeat 0 / var(--blazor-load-percentage, 0%) var(--surface);
 }
 
+/* 설치한 앱을 열 때의 시작 화면(js/splash.js). 앱을 불러오는 동안에도 끊기지 않게 transform과 opacity만 움직인다.
+   움직임이 끝난 모습을 기본으로 적고, 시작하는 모습은 @keyframes에 적는다. */
+#splash { position: fixed; inset: 0; z-index: 10; overflow: hidden; }
+.splash-back { position: absolute; inset: 0; background: var(--bg); }
+.splash-stage, .splash-stage :is(div, svg, canvas) { position: absolute; }
+.splash-stage { top: 50%; left: 50%; }
+
+/* 시작하기 전에는 안드로이드가 먼저 보여주는 가운데 아이콘과 똑같다. */
+#splash:not(.playing) :is(.splash-air, .splash-logo, .splash-name, .splash-press, .splash-neck, .splash-glass) { visibility: hidden; }
+#splash:not(.playing) .splash-bottle { transform: none; }
+
+.splash-bottle { transform: translateY(224px); }
+.splash-bottle svg { top: -48px; left: -48px; width: 96px; height: 96px; }
+.splash-neck { top: -61px; left: -14px; width: 28px; height: 15px; background: linear-gradient(90deg, #5f7882, #b9ccd3 45%, #5f7882); }
+
+.splash-cap {
+    top: -90px;
+    left: -22px;
+    width: 44px;
+    height: 30px;
+    border-radius: 8px 8px 3px 3px;
+    background: linear-gradient(90deg, #cfcbdc, #fff 35%, #d6d2e2);
+}
+
+.splash-cap::before {
+    content: "";
+    position: absolute;
+    top: -4px;
+    left: 19px;
+    width: 6px;
+    height: 5px;
+    border-radius: 3px 3px 0 0;
+    background: #b9b5c8;
+}
+
+.splash-liquid { opacity: 0; }
+
+.splash-haze {
+    top: -350px;
+    left: -310px;
+    width: 620px;
+    height: 620px;
+    opacity: 0;
+}
+
+.splash-haze.last { opacity: .85; }
+.splash-drop { width: var(--size); height: var(--size); border-radius: 50%; background: #fff; opacity: 0; }
+
+.splash-era { left: 0; transform: var(--rest); opacity: .9; }
+.splash-float svg { left: -50%; width: 100%; height: 160px; top: -80px; }
+.splash-plain { opacity: 0; }
+.splash-logo { top: -85px; left: -150px; width: 300px; height: 102.5px; transform-origin: 0 0; }
+.splash-logo svg { width: 100%; height: 100%; }
+
+.splash-name {
+    position: absolute;
+    top: 74px;
+    left: 0;
+    font: 700 32px/1 Almendra, Georgia, serif;
+    transform: translateX(-50%);
+    transform-origin: 0 0;
+}
+
+/* 움직임이 끝났는데도 불러오는 중일 때만 보인다. */
+.splash-bar {
+    position: absolute;
+    bottom: 9%;
+    left: calc(50% - 80px);
+    width: 160px;
+    height: 4px;
+    border-radius: 2px;
+    background: linear-gradient(var(--brand), var(--brand)) no-repeat 0 / var(--blazor-load-percentage, 0%) var(--surface);
+    animation: splash-show .3s 4s both;
+}
+
+/* 아이콘이 향수병이 되어 아래로 내려가고, 가볍게 두 번 눌린다. */
+.playing .splash-bottle { animation: splash-lower .55s .1s cubic-bezier(.4, 0, .2, 1) both; }
+.playing .splash-neck { animation: splash-grow .4s .1s cubic-bezier(.2, .8, .2, 1) both; }
+.playing .splash-cap { animation: splash-grow .4s .14s cubic-bezier(.2, .8, .2, 1) both; }
+.playing .splash-glass { animation: splash-show .4s .25s both; }
+.playing .splash-press { animation: splash-press .28s .56s 2 both; }
+.playing .splash-drop { animation: splash-spray .7s var(--delay) cubic-bezier(.1, .7, .4, 1) both; }
+
+/* 앞의 색과 로고가 옅어지는 만큼 다음 것이 같은 자리에서 짙어진다. */
+.playing .splash-liquid { animation: splash-pass calc(var(--interval) * 2) var(--delay) linear both; }
+.playing .splash-haze { animation: splash-pass calc(var(--interval) * 2) var(--delay) linear both; }
+
+.playing .splash-haze.first {
+    animation:
+        splash-burst .7s var(--delay) cubic-bezier(.1, .7, .4, 1) both,
+        splash-hide var(--interval) calc(var(--delay) + var(--interval)) linear forwards;
+}
+
+.playing .splash-haze.last { animation: splash-show var(--interval) var(--delay) linear both; }
+
+.playing .splash-era {
+    animation:
+        splash-appear calc(var(--interval) * .75) var(--delay) linear both,
+        splash-rest .8s calc(var(--delay) + var(--interval)) cubic-bezier(.45, 0, .2, 1) forwards;
+}
+
+.playing .splash-float { animation: splash-float var(--time) calc(var(--delay) + var(--interval)) ease-in-out infinite alternate; }
+.playing .splash-plain { animation: splash-hide .6s calc(var(--delay) + var(--interval) + .1s) linear backwards; }
+.playing .splash-tint { animation: splash-show .6s calc(var(--delay) + var(--interval) + .1s) linear both; }
+.playing .splash-logo { animation: splash-settle .7s var(--delay) cubic-bezier(.2, .6, .2, 1) both; }
+.playing .splash-name { animation: splash-rise .5s var(--delay) cubic-bezier(.2, .8, .2, 1) both; }
+
+/* 향은 위로 걷히고 두 이름은 첫 화면의 제자리로 간다. */
+.leaving .splash-air { animation: splash-lift .8s ease-in both; }
+.leaving .splash-flask { animation: splash-drop .4s cubic-bezier(.5, 0, .9, .5) both; }
+.leaving .splash-back { animation: splash-hide .35s .4s ease-in both; }
+.leaving :is(.splash-logo, .splash-name) { animation: splash-place .65s cubic-bezier(.5, 0, .15, 1) both, splash-hide .12s .78s forwards; }
+.leaving .fading { animation: splash-hide .4s both; }
+.leaving .splash-bar { visibility: hidden; }
+
+@keyframes splash-show { from { opacity: 0; } }
+@keyframes splash-hide { from { opacity: 1; } to { opacity: 0; } }
+@keyframes splash-lower { from { transform: none; } }
+@keyframes splash-grow { from { opacity: 0; transform: translateY(34px); } 40% { opacity: 1; } }
+@keyframes splash-press { 40% { transform: translateY(5px); } }
+
+@keyframes splash-spray {
+    from { opacity: 0; transform: translateY(132px); }
+    15% { opacity: .9; }
+    to { opacity: 0; transform: var(--to) scale(.4); }
+}
+
+@keyframes splash-burst { from { opacity: 0; transform: translateY(190px) scale(.1); } to { opacity: .8; } }
+@keyframes splash-pass { 50% { opacity: .8; } }
+@keyframes splash-appear { from { opacity: 0; transform: translateY(11px) scale(.97); } 57% { opacity: 1; } to { opacity: 1; transform: none; } }
+@keyframes splash-rest { from { opacity: 1; transform: none; } 35% { opacity: .4; } to { opacity: .9; transform: var(--rest); } }
+@keyframes splash-float { to { transform: translate(calc(var(--sway) * .5), var(--sway)) rotate(2deg); } }
+@keyframes splash-settle { from { opacity: 0; transform: translate(24px, 19px) scale(.84); } 45% { opacity: 1; } }
+@keyframes splash-rise { from { opacity: 0; transform: translate(-50%, 22px); } }
+@keyframes splash-lift { 25% { opacity: 1; } to { opacity: 0; transform: translateY(-170px); } }
+@keyframes splash-drop { to { opacity: 0; transform: translateY(120px); } }
+@keyframes splash-place { to { transform: var(--to); } }
+
 #blazor-error-ui {
     display: none;
     position: fixed;
@@ -728,4 +866,5 @@ footer { padding: 24px var(--gutter) 40px; color: var(--muted); font-size: 14px;
 @media (prefers-reduced-motion: reduce) {
     .thumb img { transition: none; }
     .card:hover img { scale: none; }
+    #splash :not(.splash-bar) { animation: none; }
 }
