@@ -11,6 +11,9 @@
     /// <summary>끝나면 처음부터 다시 재생한다.</summary>
     [Parameter] public bool Loop { get; set; }
 
+    /// <summary>전체 화면으로 볼 때 휴대폰을 가로로 돌린다.</summary>
+    [Parameter] public bool Landscape { get; set; }
+
     [Parameter] public EventCallback<PlayerProgress> OnProgress { get; set; }
     [Parameter] public EventCallback<PlayerError> OnError { get; set; }
 
@@ -20,6 +23,7 @@
     private IJSObjectReference? _player;
     private string? _appliedVideoId;
     private bool _appliedLoop;
+    private bool _appliedLandscape;
     private bool _disposed;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -37,8 +41,9 @@
             if (_disposed) return;
             _appliedVideoId = VideoId;
             _appliedLoop = Loop;
+            _appliedLandscape = Landscape;
             _player = await _module.InvokeAsync<IJSObjectReference>(
-                "create", _container, _self, VideoId, StartSeconds, Loop);
+                "create", _container, _self, VideoId, StartSeconds, Loop, Landscape);
             await ApplyAsync();
         }
         catch (JSException)
@@ -59,6 +64,11 @@
         {
             _appliedLoop = Loop;
             await _player.InvokeVoidAsync("setLoop", Loop);
+        }
+        if (_appliedLandscape != Landscape)
+        {
+            _appliedLandscape = Landscape;
+            await _player.InvokeVoidAsync("setLandscape", Landscape);
         }
         if (_appliedVideoId != VideoId)
         {

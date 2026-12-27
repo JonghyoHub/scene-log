@@ -271,12 +271,12 @@ public sealed partial class Home
         _watching = ContinueWatching.Select(_visible, Watches.Get);
     }
 
-    private IEnumerable<Video> Unwatched(Binge binge) => binge.Remaining(
+    private IEnumerable<Video> Playable(Binge binge) => binge.Remaining(
         _visible, id => Watches.GetStatus(id) == WatchStatus.Completed, DateTimeOffset.UtcNow);
 
     private void StartBinge(Binge binge)
     {
-        if (Unwatched(binge).FirstOrDefault() is not { } first) return;
+        if (Playable(binge).FirstOrDefault() is not { } first) return;
         History.Start();
         Navigation.NavigateTo(WatchUrl.For(Navigation, first.Id, binge));
     }

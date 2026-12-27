@@ -14,6 +14,7 @@ public static class WatchUrl
         {
             ["binge"] = true,
             ["shorts"] = TrueOrNone(binge.IncludeShorts),
+            ["completed"] = TrueOrNone(binge.IncludeCompleted),
         });
 
     public static VideoFilter ParseFilter(

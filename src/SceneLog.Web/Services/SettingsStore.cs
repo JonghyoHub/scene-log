@@ -40,6 +40,13 @@ public sealed class SettingsStore(BrowserStorage storage)
         set => Set("bingeShorts", value);
     }
 
+    /// <summary>몰아보기에 다 본 영상도 넣을지. 기본은 꺼짐이다.</summary>
+    public bool BingeCompleted
+    {
+        get => Get("bingeCompleted", defaultValue: false);
+        set => Set("bingeCompleted", value);
+    }
+
     /// <summary>몰아보기에서 최근 며칠을 볼지. 전체면 null. 기본은 7일이다.</summary>
     public int? BingeDays
     {

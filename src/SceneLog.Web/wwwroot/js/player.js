@@ -18,7 +18,7 @@ function loadApi() {
     });
 }
 
-export async function create(container, component, videoId, startSeconds, loop) {
+export async function create(container, component, videoId, startSeconds, loop, landscape) {
     const YT = await loadApi();
     let playing = false;
     let ready = false;
@@ -120,6 +120,19 @@ export async function create(container, component, videoId, startSeconds, loop) 
         }
     }
 
+    const isFullscreen = () => container.contains(document.fullscreenElement);
+
+    // 유튜브의 전체 화면 버튼을 누르면 휴대폰을 가로로 돌린다. 아이폰과 컴퓨터는 방향 고정을 지원하지 않아 그대로 둔다.
+    function applyOrientation() {
+        if (landscape && isFullscreen()) screen.orientation?.lock?.('landscape').catch(() => { });
+        else releaseOrientation();
+    }
+
+    function releaseOrientation() {
+        screen.orientation?.unlock?.();
+    }
+
+    document.addEventListener('fullscreenchange', applyOrientation);
     const timer = setInterval(check, checkInterval);
     window.addEventListener('pagehide', reportIfPlaying);
 
@@ -139,11 +152,17 @@ export async function create(container, component, videoId, startSeconds, loop) 
         setLoop(value) {
             loop = value;
         },
+        setLandscape(value) {
+            landscape = value;
+            if (isFullscreen()) applyOrientation();
+        },
         dispose() {
             reportIfPlaying();
             playing = false;
             clearInterval(timer);
             window.removeEventListener('pagehide', reportIfPlaying);
+            document.removeEventListener('fullscreenchange', applyOrientation);
+            if (isFullscreen()) releaseOrientation();
             player.destroy();
         },
     };

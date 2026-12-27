@@ -152,7 +152,7 @@
             </span>
             <span class="binge-text">
                 <span class="binge-name">몰아보기</span>
-                <span>@(State.Filter.IsSearching ? $"{SearchLabel}에서 안 본 영상을 재생해요" : "안 본 영상을 골라서 이어 재생해요")</span>
+                <span>@(State.Filter.IsSearching ? $"{SearchLabel}에서 골라 이어 재생해요" : "범위와 순서를 골라 이어 재생해요")</span>
             </span>
             <svg class="binge-arrow" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
         </button>
@@ -246,7 +246,7 @@
         }
         <div @ref="_sentinel"></div>
         @* 몰아보기는 늘 다 본 영상을 빼므로 이 조건은 넘기지 않는다. *@
-        <BingeDialog @ref="_bingeDialog" Filter="@(State.Filter with { CompletedIds = null })" Count="@(binge => Unwatched(binge).Count())" OnStart="StartBinge" />
+        <BingeDialog @ref="_bingeDialog" Filter="@(State.Filter with { CompletedIds = null })" Count="@(binge => Playable(binge).Count())" OnStart="StartBinge" />
     }
 </main>
 

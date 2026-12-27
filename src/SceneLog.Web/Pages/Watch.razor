@@ -58,7 +58,7 @@ else
                     else
                     {
                         <YouTubePlayer @ref="_player" VideoId="@_video.Id" StartSeconds="_resumeFrom"
-                                       Loop="IsLooping"
+                                       Loop="IsLooping" Landscape="!IsShort"
                                        OnProgress="SaveProgress" OnError="HandleErrorAsync" />
                     }
                 </div>
@@ -173,6 +173,7 @@ else
     [SupplyParameterFromQuery(Name = "favorites")] public bool FavoritesOnly { get; set; }
     [SupplyParameterFromQuery(Name = "hideCompleted")] public bool HideCompleted { get; set; }
     [SupplyParameterFromQuery(Name = "shorts")] public bool IncludeShorts { get; set; }
+    [SupplyParameterFromQuery(Name = "completed")] public bool IncludeCompleted { get; set; }
     [SupplyParameterFromQuery(Name = "recent")] public string? Recent { get; set; }
     [SupplyParameterFromQuery(Name = "oldest")] public bool OldestFirst { get; set; }
 
@@ -250,7 +251,7 @@ else
         var now = Time.GetUtcNow();
         if (IsBinge)
         {
-            _binge = new Binge(_list, IncludeShorts);
+            _binge = new Binge(_list, IncludeShorts, IncludeCompleted);
             var remaining = _binge
                 .Remaining(visible, id => Watches.GetStatus(id) == WatchStatus.Completed, now, afterId: Id)
                 .ToList();

@@ -5,10 +5,12 @@
 <dialog class="sheet" @ref="_dialog" aria-labelledby="binge-title">
     @if (_opened)
     {
+        var total = CountVideos(includeCompleted: true);
+        var unwatched = CountVideos(includeCompleted: false);
         <form @onsubmit="StartAsync">
             <h2 id="binge-title">몰아보기</h2>
             <p class="hint">
-                @(Filter == new VideoFilter() ? "모든 영상" : Labels.For(Filter))에서 아직 다 보지 않은 영상을 이어서 재생해요.
+                @(Filter == new VideoFilter() ? "모든 영상" : Labels.For(Filter))에서 @(Settings.BingeCompleted ? "이미 본 영상까지" : "아직 다 보지 않은 영상을") 이어서 재생해요.
             </p>
 
             <fieldset>
@@ -39,28 +41,31 @@
                 </div>
             </fieldset>
 
-            @if (Filter.Type is null)
-            {
-                <label class="check"><input type="checkbox" @bind="Settings.BingeShorts" /> 쇼츠 포함</label>
-            }
+            <div class="checks">
+                @if (Filter.Type is null)
+                {
+                    <label class="check"><input type="checkbox" @bind="Settings.BingeShorts" /> 쇼츠 포함</label>
+                }
+                <label class="check"><input type="checkbox" @bind="Settings.BingeCompleted" /> 시청 완료한 영상 포함</label>
+            </div>
 
             <p class="sheet-count" role="status">
                 @if (!IsValid)
                 {
                     <text>1부터 @VideoList.MaxRecentDays.ToString("N0") 사이의 숫자를 입력해 주세요.</text>
                 }
-                else if (UnwatchedCount == 0)
+                else if (total == 0)
                 {
-                    <text>조건에 맞는 미시청 영상이 없어요.</text>
+                    <text>조건에 맞는 영상이 없어요.</text>
                 }
                 else
                 {
-                    <text>미시청 영상 @UnwatchedCount.ToString("N0")개</text>
+                    <text>전체 @total.ToString("N0")개 중 미시청 @unwatched.ToString("N0")개</text>
                 }
             </p>
             <div class="sheet-actions">
                 <button type="button" class="button" @onclick="CloseAsync">닫기</button>
-                <button type="submit" class="button primary" disabled="@(UnwatchedCount == 0)">시작</button>
+                <button type="submit" class="button primary" disabled="@((Settings.BingeCompleted ? total : unwatched) == 0)">시작</button>
             </div>
         </form>
     }
@@ -86,7 +91,8 @@
     // 직접 입력한 숫자를 읽을 수 없으면 _days가 null이다.
     private bool IsValid => !_custom || _days is not null;
 
-    private int UnwatchedCount => IsValid ? Count(CreateBinge()) : 0;
+    private int CountVideos(bool includeCompleted) =>
+        IsValid ? Count(CreateBinge() with { IncludeCompleted = includeCompleted }) : 0;
 
     public async Task OpenAsync()
     {
@@ -113,9 +119,9 @@
     }
 
     private Binge CreateBinge() =>
-        new(new VideoList(Filter, _days, Settings.BingeOldestFirst), Settings.BingeShorts);
+        new(new VideoList(Filter, _days, Settings.BingeOldestFirst), Settings.BingeShorts, Settings.BingeCompleted);
 
-    private Task StartAsync() => UnwatchedCount == 0 ? Task.CompletedTask : OnStart.InvokeAsync(CreateBinge());
+    private Task StartAsync() => CountVideos(Settings.BingeCompleted) == 0 ? Task.CompletedTask : OnStart.InvokeAsync(CreateBinge());
 
     private static string Pressed(bool value) => value ? "true" : "false";
 

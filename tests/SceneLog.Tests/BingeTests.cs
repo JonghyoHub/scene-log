@@ -34,6 +34,15 @@ public class BingeTests
         Assert.Equal(["2", "5"], Play(new Binge(OldestFirst(All), IncludeShorts: false), completed: "1"));
 
     [Fact]
+    public void 완료한_영상도_포함할_수_있다()
+    {
+        var binge = new Binge(OldestFirst(All), IncludeShorts: false, IncludeCompleted: true);
+
+        Assert.Equal(["1", "2", "5"], Play(binge, completed: "2"));
+        Assert.Equal(["2", "5"], Play(binge, completed: "2", afterId: "1"));
+    }
+
+    [Fact]
     public void 지금_영상_다음부터_이어진다()
     {
         var binge = new Binge(OldestFirst(All), IncludeShorts: false);
