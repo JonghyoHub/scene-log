@@ -10,6 +10,10 @@ public static class Releases
 
     public static IReadOnlyList<Release> All { get; } =
     [
+        new("1.12.1", new DateOnly(2027, 1, 2),
+        [
+            "유튜브에서 보기를 누르면 보던 위치부터 열려요.",
+        ]),
         new("1.12", new DateOnly(2026, 12, 27),
         [
             "몰아보기에서 시청 완료한 영상도 함께 재생할 수 있어요. 시작하기 전에 전체 영상 중 미시청이 몇 개인지도 보여줘요.",

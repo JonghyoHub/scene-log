@@ -206,7 +206,11 @@ else
     private IJSObjectReference? _immersiveModule;
     private IJSObjectReference? _immersiveView;
 
-    private string YouTubeUrl => $"https://www.youtube.com/watch?v={Id}";
+    /// <summary>보던 위치부터 열린다. 쇼츠는 여기서처럼 늘 처음부터 연다.</summary>
+    private string YouTubeUrl =>
+        !IsShort && Watches.Get(Id) is { PositionSeconds: >= 1 } record
+            ? $"https://www.youtube.com/watch?v={Id}&t={(int)record.PositionSeconds}s"
+            : $"https://www.youtube.com/watch?v={Id}";
     private bool IsShort => _video is { Type: VideoType.Short };
     private bool IsLooping => IsShort && _binge is null && Settings.LoopShorts;
     private bool IsHidden => Hidden.Ids.Contains(Id);
